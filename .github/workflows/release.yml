@@ -102,9 +102,12 @@ jobs:
         if: steps.release.outputs.needed == 'true'
         with:
           name: python-package-distributions-${{ steps.validated.outputs.sha }}
-          path: dist/
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   github-release:
     name: Publish validated GitHub release
