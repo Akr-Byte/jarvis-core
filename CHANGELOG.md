@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Corrected release certification documentation to name the published 0.20.0 artifact instead of the superseded 0.19.0 preparation note.
 - Artifact hygiene: temporary validation/soak evidence is retained for 3 days and SBOMs/release handoff artifacts for 7 days; PR runs and duplicate matrix jobs no longer upload test reports, stale artifacts were purged, and release handoffs upload only distribution files/checksums rather than whole build trees. Uploads remain best-effort so artifact quota cannot fail CI. Immutable release assets stay on GitHub Releases.
 
 ### Added
