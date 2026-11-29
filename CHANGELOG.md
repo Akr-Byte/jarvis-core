@@ -2,6 +2,10 @@
 
 ## 0.20.0
 
+### Changed
+
+- CI evidence-artifact uploads are best-effort: an exhausted organization artifact storage quota can no longer fail a validation run. Retention remains organization-configured.
+
 ### Added
 
 - **Protocol v1**: canonical, transport-neutral Agent/Inference protocol v1 in
