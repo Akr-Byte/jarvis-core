@@ -320,7 +320,7 @@ development, an editable checkout may be used explicitly.
 
 ```bash
 python scripts/check_release_consistency.py
-black --check src tests scripts
+ruff format --check src tests scripts
 ruff check src tests scripts --select E9,F63,F7,F82
 mypy src
 pytest -q --cov=jarvis_core --cov-report=term-missing --cov-fail-under=85
