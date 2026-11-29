@@ -13,8 +13,6 @@
 - **Contract tests**: added `tests/test_protocol_v1.py` covering negotiation,
   header parsing, capability extraction, usage normalization, and envelope
   shapes.
-- **CI artifact retention**: all `upload-artifact` steps, including release
-  distributions, now use a 1-day TTL to stay within GitHub Actions storage quota.
 
 ## 0.19.0
 
