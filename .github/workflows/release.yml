@@ -104,7 +104,7 @@ jobs:
           name: python-package-distributions-${{ steps.validated.outputs.sha }}
           path: dist/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
 
   github-release:
     name: Publish validated GitHub release
