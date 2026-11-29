@@ -1,6 +1,6 @@
 # Release certification
 
-This branch prepares **Jarvis Core 0.19.0**. Publish the package only after the required release gates pass; downstream consumers should pin 0.19.0 only after it is available on PyPI and should rerun their integration gates.
+The coordinated release is **Jarvis Core 0.20.0**, published as an immutable PyPI artifact. Downstream consumers pin `jarvis-agent-core==0.20.0` and rerun their integration gates on every Core upgrade.
 
 ## Contract gates
 
