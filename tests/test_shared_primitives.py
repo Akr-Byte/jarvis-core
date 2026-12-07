@@ -240,6 +240,25 @@ def test_scrub_secret_env_drops_credentials_keeps_plain_vars():
     assert "MY_API_KEY" in environ  # input untouched
 
 
+def test_scrub_secret_env_extra_markers():
+    environ = {
+        "MY_PASSWD_FILE": "x",
+        "custom_signing_value": "y",
+        "PLAIN_VAR": "keep",
+    }
+    scrubbed = scrub_secret_env(environ, extra_markers=("passwd", "signing"))
+    assert "MY_PASSWD_FILE" not in scrubbed
+    assert "custom_signing_value" not in scrubbed
+    assert scrubbed["PLAIN_VAR"] == "keep"
+    # allowlist still wins over extra markers
+    kept = scrub_secret_env(
+        environ, allow={"MY_PASSWD_FILE"}, extra_markers=("passwd",)
+    )
+    assert kept["MY_PASSWD_FILE"] == "x"
+    # empty markers are ignored, not matched everywhere
+    assert scrub_secret_env(environ, extra_markers=("",))["PLAIN_VAR"] == "keep"
+
+
 def test_scrub_secret_env_allow_override_and_url_credentials():
     environ = {
         "SERVICE_URL_WITH_CREDS": "https://user:pass@example.com",
