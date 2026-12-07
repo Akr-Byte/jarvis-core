@@ -660,3 +660,11 @@ def test_capability_descriptor_is_protocol_capability_alias():
     descriptor = CapabilityDescriptor(name="chat", features=frozenset({"streaming"}))
     assert descriptor.supports(["streaming"])
     assert not descriptor.supports(["embeddings"])
+
+
+def test_scrub_secret_env_extra_markers():
+    environ = {"MY_CUSTOM_KEY": "v", "PLAIN": "1"}
+    scrubbed = scrub_secret_env(environ, extra_markers=("CUSTOM",))
+    assert scrubbed == {"PLAIN": "1"}
+    # Without extras the custom marker does not apply.
+    assert scrub_secret_env(environ) == environ
