@@ -1,6 +1,6 @@
 """Shared, provider-neutral agent runtime contracts and primitives."""
 
-__version__ = "0.21.0"
+__version__ = "0.22.0"
 
 from .env import (
     SENSITIVE_ENV_EXACT,
@@ -42,6 +42,8 @@ from .redaction import (
     REDACTED,
     REDACTED_KEY,
     SECRET_KEY_NAMES,
+    RedactingFilter,
+    redact_log_event,
     redact_strings,
     redact_text,
     redact_value,
@@ -83,7 +85,16 @@ from .providers import (
     normalize_usage,
 )
 from .recovery import FailureKind, RecoveryDecision, classify_failure
-from .search import SearchResult, citation_context, normalize_search_results
+from .search import (
+    SearchResult,
+    citation_context,
+    normalize_search_results,
+    parse_searxng_results,
+)
+from .passwords import DEFAULT_ITERATIONS, hash_password, verify_password
+from .url_safety import is_public_url, validate_public_url
+from .asgi import CorrelationMiddleware, SecurityHeadersMiddleware
+from .text import chunk_text
 from .tracing import TraceEvent, TraceRecorder, redact
 from .evidence import (
     Evidence,
@@ -153,13 +164,15 @@ from .resilience import (
     IdempotencyLedger,
     ProviderHealth,
     ProviderPool,
+    retry_async,
+    retry_call,
 )
 from .review import ChangeTransaction, ReviewHunk, ReviewState
 from .verification import ClaimAssessment, SourceAssessment, SourceKind, rank_sources
 from .teams import TaskStatus, TeamBoard, TeamTask
 from .telemetry import SpanRecord, Telemetry, configure_otel
 from .rate_limit import RateLimitDecision, SlidingWindowRateLimiter
-from .sse import SSEFrame, iter_sse_frames
+from .sse import SSEFrame, format_sse_comment, format_sse_frame, iter_sse_frames
 from .calibration import RouteCalibrator, RouteObservation, RouteScore
 from .platform import (
     BackgroundJob,
@@ -290,6 +303,21 @@ __all__ = [
     "SSEFrame",
     "iter_sse_frames",
     "configure_otel",
+    "hash_password",
+    "verify_password",
+    "DEFAULT_ITERATIONS",
+    "validate_public_url",
+    "is_public_url",
+    "CorrelationMiddleware",
+    "SecurityHeadersMiddleware",
+    "chunk_text",
+    "retry_call",
+    "retry_async",
+    "RedactingFilter",
+    "redact_log_event",
+    "format_sse_frame",
+    "format_sse_comment",
+    "parse_searxng_results",
     "ErrorEnvelope",
     "RETRY_AFTER_SECONDS",
     "error_payload",

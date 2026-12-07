@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.22.0
+
+### Added
+
+- **Password hashing** (`jarvis_core.passwords`): canonical PBKDF2-HMAC-SHA256
+  `hash_password`/`verify_password`, promoted from the Forge and Newsroom copies.
+  Verification additionally accepts both legacy stored formats still in service
+  databases (Forge's fixed-iteration hex-salt format and bare SHA-256 hex) and
+  fails closed on malformed/hostile stored values (bounded iterations/digest).
+- **SSRF-safe URL validation** (`jarvis_core.url_safety`): `validate_public_url` /
+  `is_public_url` unifying the AI Stack and Forge guards at the stricter
+  semantics (scheme/credential rules, localhost/.local/metadata hostnames,
+  fail-closed DNS, every resolved address must be global). `allow_private=True`
+  skips DNS checks for tests/local targets.
+- **Pure-ASGI middleware** (`jarvis_core.asgi`): `CorrelationMiddleware` (echoes
+  only `safe_request_id`-validated ids, generates uuid4 hex otherwise, stamps
+  both response headers) and `SecurityHeadersMiddleware` (nosniff/DENY/
+  no-referrer without overriding explicit values). No framework imports.
+- **Retry executors** (`jarvis_core.resilience`): sync `retry_call` and async
+  `retry_async` with exponential backoff, injectable sleep, retry predicate,
+  and `on_retry` hook for logging/metrics. Promoted from Forge's `retry_async`,
+  AI Stack's transient-retry helper, and Newsroom's inline telegram backoff loops.
+- **Log redaction helpers** (`jarvis_core.redaction`): stdlib `RedactingFilter`
+  (scrubs formatted message + exc_text in place) and duck-typed structlog
+  processor `redact_log_event`. Promoted because service logging pipelines
+  (structlog/JSON/stdlib) previously shipped without a redaction stage.
+- **SSE formatting** (`jarvis_core.sse`): `format_sse_frame` (id/event/data with
+  CR/LF/NUL validation) and `format_sse_comment`, complementing the 0.21.0 parser.
+- **Text chunking** (`jarvis_core.text`): `chunk_text` with boundary-aware mode
+  (paragraph/line/space preference, never truncates; promoted from Newsroom's
+  Telegram splitter, fixing its tiny-limit progress edge) and overlapping
+  sliding-window mode (Forge RAG semantics), plus optional `max_chunks` refusal.
+- **SearXNG parsing** (`jarvis_core.search.parse_searxng_results`): maps
+  SearXNG JSON payloads onto `SearchResult` with the existing validation,
+  dedupe, and bounding.
+- **Richer usage normalization** (`jarvis_core.providers`): `ModelUsage` gains
+  additive `cached_tokens`/`reasoning_tokens` fields; `normalize_usage` extracts
+  nested prompt/completion detail counters (Forge semantics) and coerces
+  non-numeric values to 0 instead of raising.
+
+All additions are additive: every 0.21.0 public API remains available unchanged.
+
 ## 0.21.0
 
 ### Added

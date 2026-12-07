@@ -68,4 +68,38 @@ def iter_sse_frames(lines: Iterable[str | bytes]) -> Iterator[SSEFrame]:
         yield frame._finalize()
 
 
-__all__ = ["SSEFrame", "iter_sse_frames"]
+def format_sse_comment(comment: str) -> str:
+    """Format a one-line SSE comment frame (also used as a heartbeat)."""
+    cleaned = comment.replace("\r", " ").replace("\n", " ")
+    return f": {cleaned}\n\n"
+
+
+def format_sse_frame(
+    data: str,
+    *,
+    event: str | None = None,
+    frame_id: str | int | None = None,
+) -> str:
+    """Format one SSE frame: optional ``id:``/``event:`` lines, then data.
+
+    Multi-line ``data`` is emitted as one ``data:`` line per input line
+    (with a single leading space, per the wire format), followed by the
+    blank dispatch line. ``event`` and ``frame_id`` must not contain CR/LF
+    (ids also reject NUL); violating values raise ``ValueError``.
+    """
+    if event is not None and ("\r" in event or "\n" in event):
+        raise ValueError("SSE event name must not contain CR/LF")
+    lines: list[str] = []
+    if frame_id is not None:
+        frame_id_text = str(frame_id)
+        if "\r" in frame_id_text or "\n" in frame_id_text or "\x00" in frame_id_text:
+            raise ValueError("SSE frame id must not contain CR/LF/NUL")
+        lines.append(f"id: {frame_id_text}")
+    if event is not None:
+        lines.append(f"event: {event}")
+    for data_line in str(data).split("\n"):
+        lines.append(f"data: {data_line}")
+    return "\n".join(lines) + "\n\n"
+
+
+__all__ = ["SSEFrame", "format_sse_comment", "format_sse_frame", "iter_sse_frames"]

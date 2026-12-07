@@ -56,16 +56,18 @@ Core centralizes the parts of an agent runtime that should be shared rather than
 
 ## Install
 
-Python 3.10+ is required. The current release is **0.21.0**, which adds shared service
+Python 3.10+ is required. The current release is **0.22.0**, which adds shared service
 primitives for environment parsing (including credential scrubbing for subprocess
-environments), API keys, redaction, OpenAI-compatible error envelopes, bounded HTTP
-headers with W3C trace-context helpers, a single-trial circuit breaker, an in-memory
-sliding-window rate limiter, and a transport-neutral SSE frame parser — while keeping
-every 0.20.0 API intact. Sibling services inherit one implementation instead of
-duplicating them.
+environments), API keys, password hashing (with legacy-format verification), SSRF-safe
+public URL validation, redaction (including log filters/processors), OpenAI-compatible error
+envelopes, bounded HTTP headers with W3C trace-context helpers, pure-ASGI correlation and
+security-headers middleware, a single-trial circuit breaker, bounded retry executors, an
+in-memory sliding-window rate limiter, SSE frame formatting/parsing, bounded text chunking,
+and SearXNG result parsing — while keeping every 0.21.0 API intact. Sibling services inherit
+one implementation instead of duplicating them.
 
 ```bash
-python -m pip install "jarvis-agent-core==0.21.0"
+python -m pip install "jarvis-agent-core==0.22.0"
 ```
 
 For development:
