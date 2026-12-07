@@ -62,7 +62,14 @@ def validate_public_url(url: str, *, allow_private: bool = False) -> str:
             addr = ipaddress.ip_address(addr_text)
         except ValueError as exc:
             raise ValueError("URL host is not allowed") from exc
-        if not addr.is_global:
+        # Unwrap IPv4-mapped IPv6 so mapped-private targets are judged by
+        # their IPv4 form on every supported Python version (3.12's
+        # is_global does not reliably classify ::ffff:0:0/96).
+        if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+            addr = addr.ipv4_mapped
+        # is_global accepts multicast ranges; a fetch target must be a
+        # unicast public address (Forge's SSRF validator blocked these).
+        if addr.is_multicast or not addr.is_global:
             raise ValueError("URL host is not allowed")
     return url
 

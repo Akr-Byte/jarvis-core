@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.1
+
+### Fixed
+
+- `url_safety.validate_public_url` now also rejects multicast resolved addresses (`is_global` accepts multicast ranges) and unwraps IPv4-mapped IPv6 addresses before classification, so mapped-private targets are rejected on every supported Python version (3.12's `is_global` does not reliably classify `::ffff:0:0/96`). Matches the stricter Forge SSRF validator semantics.
+
 ## 0.22.0
 
 ### Added
