@@ -140,17 +140,22 @@ def scrub_secret_env(
     environ: Mapping[str, str] | None = None,
     *,
     allow: Iterable[str] = (),
+    extra_markers: Iterable[str] = (),
 ) -> dict[str, str]:
     """Return ``environ`` minus credential-bearing variables.
 
     A variable is dropped when its uppercased name is in
-    ``SENSITIVE_ENV_EXACT``, contains any of ``SENSITIVE_ENV_MARKERS``, or its
+    ``SENSITIVE_ENV_EXACT``, contains any of ``SENSITIVE_ENV_MARKERS`` (plus
+    any caller-supplied ``extra_markers``, matched the same way), or its
     value embeds URL credentials. Names in ``allow`` (exact, case-sensitive)
     are always kept, for child processes that genuinely need them. The input
     mapping is never mutated; ``os.environ`` is used by default.
     """
     source = os.environ if environ is None else environ
     allowed = set(allow)
+    markers = SENSITIVE_ENV_MARKERS + tuple(
+        marker.upper() for marker in extra_markers if marker
+    )
     result: dict[str, str] = {}
     for name, value in dict(source).items():
         if name in allowed:
@@ -159,7 +164,7 @@ def scrub_secret_env(
         upper = name.upper()
         sensitive = (
             upper in SENSITIVE_ENV_EXACT
-            or any(marker in upper for marker in SENSITIVE_ENV_MARKERS)
+            or any(marker in upper for marker in markers)
             or _value_contains_url_credentials(value)
         )
         if not sensitive:

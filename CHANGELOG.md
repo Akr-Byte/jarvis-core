@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.1
+
+- Restore the `extra_markers` parameter of `scrub_secret_env` (caller-supplied
+  additional sensitive-name markers, matched case-insensitively). The change
+  was included in the locally built 0.23.0 wheel used for consumer
+  verification but was missing from the committed 0.23.0 release content;
+  0.23.1 is otherwise identical to 0.23.0.
+
 ## 0.23.0
 
 ### Added
