@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass, field
 from threading import RLock
 from uuid import uuid4
 
+from ._persistence import atomic_write_json
+
 _logger = logging.getLogger(__name__)
 
 
@@ -262,6 +264,10 @@ class TokenLedger:
                 "budget": asdict(self.budget),
                 "totals": self.totals().to_dict(),
                 "reserved": self.totals(include_reserved=True).to_dict(),
+                "reservations": {
+                    reservation_id: asdict(reservation)
+                    for reservation_id, reservation in self._reservations.items()
+                },
                 "entries": [entry.to_dict() for entry in self.entries],
                 "usage_events": self.usage_events,
             }
@@ -276,11 +282,7 @@ class TokenLedger:
         """
         data = self.to_dict()
         data["version"] = 1
-        # Ensure parent directory exists
-        p = os.fspath(path)
-        os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
-        with open(p, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
+        atomic_write_json(path, data, indent=2)
 
     @classmethod
     def load(cls, path: str | os.PathLike[str]) -> "TokenLedger":
@@ -303,22 +305,19 @@ class TokenLedger:
         # Restore budget
         budget_data = data.pop("budget", {})
         if budget_data:
-            # Reconstruct TokenBudget from dict; fields with defaults are
-            # automatically populated by the dataclass constructor.
-            from .tokens import TokenBudget
-
             ledger.budget = TokenBudget(**budget_data)
         # Restore entries (list of Usage)
         entries_data = data.pop("entries", [])
         for entry_dict in entries_data:
-            from .tokens import Usage
-
             ledger.entries.append(Usage(**entry_dict))
-        # Restore reservations (dict of TokenReservation)
-        reservations_data = data.pop("_reservations", {})
+        # Restore reservations (dict of TokenReservation). New saves write
+        # "reservations"; legacy saves wrote "_reservations" (and a totals
+        # dict under "reserved", which is recomputed from entries/reservations
+        # and ignored here for compatibility).
+        reservations_data = data.pop("reservations", None)
+        if reservations_data is None:
+            reservations_data = data.pop("_reservations", {})
         for rid, res_dict in reservations_data.items():
-            from .tokens import TokenReservation
-
             ledger._reservations[rid] = TokenReservation(**res_dict)
         # Restore usage events
         usage_events_data = data.pop("usage_events", [])

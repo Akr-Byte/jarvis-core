@@ -9,13 +9,13 @@ backward-compatible helpers used by existing consumers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Iterable, Mapping
 
 from .protocol import (  # noqa: F401
     AGENT_PROTOCOL_VERSION,
     EVENT_SCHEMA_VERSION,
     INFERENCE_PROTOCOL_VERSION,
+    Capability,
     ProtocolRange,
 )
 
@@ -31,16 +31,12 @@ __all__ = [
 ]
 
 
-@dataclass(frozen=True)
-class CapabilityDescriptor:
-    """A model/service capability advertised by a component."""
-
-    name: str
-    version: int = 1
-    features: frozenset[str] = frozenset()
-
-    def supports(self, required: Iterable[str]) -> bool:
-        return set(required).issubset(self.features)
+# CapabilityDescriptor was a near-identical clone of protocol.Capability
+# (name/version/features + supports()); alias it to the canonical class so
+# the two vocabularies cannot drift. The historical ``features`` type was
+# frozenset; protocol stores a tuple - construction with either works and
+# supports()/to_dict() semantics are preserved.
+CapabilityDescriptor = Capability
 
 
 def compatible(

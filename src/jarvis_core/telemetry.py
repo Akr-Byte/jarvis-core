@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from dataclasses import dataclass, field
 import json
 import os
+import uuid
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 from time import perf_counter, time
 from typing import Any, Iterator
-import uuid
+
+from ._persistence import append_jsonl_line
 
 
 @dataclass
@@ -119,11 +121,10 @@ class Telemetry:
             path = Path(configured).expanduser() if configured else None
         if path is None:
             return
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as handle:
-            handle.write(
-                json.dumps(record.to_dict(), ensure_ascii=False, default=str) + "\n"
-            )
+        append_jsonl_line(
+            path,
+            json.dumps(record.to_dict(), ensure_ascii=False, default=str),
+        )
 
     def summary(self) -> dict[str, Any]:
         durations = [item.duration_ms or 0.0 for item in self.records]

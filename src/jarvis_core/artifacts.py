@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+
+from ._persistence import atomic_write_bytes
 
 
 @dataclass(frozen=True)
@@ -71,7 +73,7 @@ class FileArtifactStore:
         artifact = _artifact(payload, media_type)
         path = self.root / artifact.digest
         if not path.exists():
-            path.write_bytes(payload)
+            atomic_write_bytes(path, payload)
         return artifact
 
     def get(self, uri: str) -> bytes:

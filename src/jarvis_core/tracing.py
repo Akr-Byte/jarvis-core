@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
-import json
 from pathlib import Path
 from typing import Any, Iterable
 
+from ._persistence import atomic_write_text
 from .redaction import SECRET_KEY_NAMES, redact_value
 
 _SECRET_KEYS = SECRET_KEY_NAMES
@@ -40,13 +41,11 @@ class TraceRecorder:
         return event
 
     def write_jsonl(self, path: str | Path) -> None:
-        target = Path(path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(
+        atomic_write_text(
+            Path(path),
             "".join(
                 json.dumps(event.to_dict(), default=str) + "\n" for event in self.events
             ),
-            encoding="utf-8",
         )
 
     @classmethod

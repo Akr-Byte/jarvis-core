@@ -7,12 +7,15 @@ impact analysis, failure memory, evidence confidence, patch minimization, and ro
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-from enum import Enum
 import hashlib
 import json
+from dataclasses import asdict, dataclass
+from enum import Enum
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
+
+from ._persistence import atomic_write_json
+from .context import CompiledContext, ContextItem, compile_context
 
 
 class FailureClass(str, Enum):
@@ -127,65 +130,6 @@ class PatchPlan:
                 continue
             return not symbol or not target.symbols or symbol in target.symbols
         return False
-
-
-@dataclass(frozen=True)
-class ContextItem:
-    kind: str
-    key: str
-    content: str
-    relevance: float = 0.0
-    tokens: int = 0
-    digest: str = ""
-
-    @classmethod
-    def build(
-        cls, kind: str, key: str, content: str, relevance: float = 0.0
-    ) -> "ContextItem":
-        compact = content.strip()
-        return cls(
-            kind=kind,
-            key=key,
-            content=compact,
-            relevance=max(0.0, min(1.0, relevance)),
-            tokens=max(1, len(compact) // 4),
-            digest=hashlib.sha256(compact.encode()).hexdigest(),
-        )
-
-
-@dataclass(frozen=True)
-class CompiledContext:
-    items: tuple[ContextItem, ...]
-    token_budget: int
-    total_tokens: int
-    omitted: int
-
-    def render(self) -> str:
-        blocks = [
-            f"[{item.kind}:{item.key} sha256={item.digest[:12]}]\n{item.content}"
-            for item in self.items
-        ]
-        return "\n\n".join(blocks)
-
-
-def compile_context(items: Iterable[ContextItem], token_budget: int) -> CompiledContext:
-    budget = max(256, token_budget)
-    deduped: dict[str, ContextItem] = {}
-    for item in items:
-        current = deduped.get(item.digest)
-        if current is None or item.relevance > current.relevance:
-            deduped[item.digest] = item
-    ranked = sorted(
-        deduped.values(), key=lambda item: (item.relevance, -item.tokens), reverse=True
-    )
-    selected: list[ContextItem] = []
-    used = 0
-    for item in ranked:
-        if used + item.tokens > budget:
-            continue
-        selected.append(item)
-        used += item.tokens
-    return CompiledContext(tuple(selected), budget, used, len(ranked) - len(selected))
 
 
 @dataclass(frozen=True)
@@ -365,9 +309,7 @@ class FailureMemory:
             row = asdict(record)
             row["signature"]["kind"] = record.signature.kind.value
             payload.append(row)
-        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
-        tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        tmp.replace(self.path)
+        atomic_write_json(self.path, payload, indent=2)
 
     def load(self) -> None:
         payload = json.loads(self.path.read_text(encoding="utf-8"))

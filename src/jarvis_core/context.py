@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+from dataclasses import dataclass
 from typing import Any, Iterable
 
 from .artifacts import ArtifactStore
@@ -218,3 +220,66 @@ def delta_context(
         "removed": sorted(set(previous) - set(current)),
         "recent": list(recent_messages),
     }
+
+
+# Context compilation (moved from reliability.py in 0.23.0; reliability
+# re-exports these names). Token estimates now use estimate_tokens instead
+# of the previous len//4 heuristic, so budgets account consistently with
+# the rest of Core.
+@dataclass(frozen=True)
+class ContextItem:
+    kind: str
+    key: str
+    content: str
+    relevance: float = 0.0
+    tokens: int = 0
+    digest: str = ""
+
+    @classmethod
+    def build(
+        cls, kind: str, key: str, content: str, relevance: float = 0.0
+    ) -> "ContextItem":
+        compact = content.strip()
+        return cls(
+            kind=kind,
+            key=key,
+            content=compact,
+            relevance=max(0.0, min(1.0, relevance)),
+            tokens=max(1, estimate_tokens(compact)),
+            digest=hashlib.sha256(compact.encode()).hexdigest(),
+        )
+
+
+@dataclass(frozen=True)
+class CompiledContext:
+    items: tuple[ContextItem, ...]
+    token_budget: int
+    total_tokens: int
+    omitted: int
+
+    def render(self) -> str:
+        blocks = [
+            f"[{item.kind}:{item.key} sha256={item.digest[:12]}]\n{item.content}"
+            for item in self.items
+        ]
+        return "\n\n".join(blocks)
+
+
+def compile_context(items: Iterable[ContextItem], token_budget: int) -> CompiledContext:
+    budget = max(256, token_budget)
+    deduped: dict[str, ContextItem] = {}
+    for item in items:
+        current = deduped.get(item.digest)
+        if current is None or item.relevance > current.relevance:
+            deduped[item.digest] = item
+    ranked = sorted(
+        deduped.values(), key=lambda item: (item.relevance, -item.tokens), reverse=True
+    )
+    selected: list[ContextItem] = []
+    used = 0
+    for item in ranked:
+        if used + item.tokens > budget:
+            continue
+        selected.append(item)
+        used += item.tokens
+    return CompiledContext(tuple(selected), budget, used, len(ranked) - len(selected))

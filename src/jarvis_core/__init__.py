@@ -1,6 +1,6 @@
 """Shared, provider-neutral agent runtime contracts and primitives."""
 
-__version__ = "0.22.2"
+__version__ = "0.23.0"
 
 from .env import (
     SENSITIVE_ENV_EXACT,
@@ -172,6 +172,21 @@ from .verification import ClaimAssessment, SourceAssessment, SourceKind, rank_so
 from .teams import TaskStatus, TeamBoard, TeamTask
 from .telemetry import SpanRecord, Telemetry, configure_otel
 from .rate_limit import RateLimitDecision, SlidingWindowRateLimiter
+from .credentials import (
+    DEFAULT_PREFIX as FERNET_PREFIX,
+    FernetCipher,
+    derive_key_from_passphrase,
+)
+from .execution_maturity import (
+    Checkpoint,
+    ProcessHandle,
+    ProcessStatus,
+    SteeringAction,
+    SteeringCommand,
+    checkpoint_digest,
+    execution_evidence,
+)
+from .http_keepalive import KeepAliveOpener, default_opener
 from .sse import SSEFrame, format_sse_comment, format_sse_frame, iter_sse_frames
 from .calibration import RouteCalibrator, RouteObservation, RouteScore
 from .platform import (
@@ -318,6 +333,34 @@ __all__ = [
     "format_sse_frame",
     "format_sse_comment",
     "parse_searxng_results",
+    "FernetCipher",
+    "derive_key_from_passphrase",
+    "FERNET_PREFIX",
+    "Checkpoint",
+    "ProcessHandle",
+    "ProcessStatus",
+    "SteeringAction",
+    "SteeringCommand",
+    "checkpoint_digest",
+    "execution_evidence",
+    "KeepAliveOpener",
+    "default_opener",
+    "ERR_CONFLICT",
+    "ERR_CONTEXT_OVERFLOW",
+    "ERR_FORBIDDEN",
+    "ERR_IDEMPOTENCY_CONFLICT",
+    "ERR_INCOMPATIBLE_PROTOCOL",
+    "ERR_INTERNAL",
+    "ERR_INVALID_PROTOCOL_HEADER",
+    "ERR_INVALID_REQUEST",
+    "ERR_MODEL_NOT_AVAILABLE",
+    "ERR_NOT_FOUND",
+    "ERR_PROVIDER_ERROR",
+    "ERR_QUOTA_EXCEEDED",
+    "ERR_QUEUE_FULL",
+    "ERR_QUEUE_TIMEOUT",
+    "ERR_RATE_LIMITED",
+    "ERR_UNAUTHORIZED",
     "ErrorEnvelope",
     "RETRY_AFTER_SECONDS",
     "error_payload",
@@ -485,6 +528,22 @@ from .protocol import (
     SERVICE_ID_HEADER,
     TENANT_ID_HEADER,
     Capability as ProtocolCapability,
+    ERR_CONFLICT,
+    ERR_CONTEXT_OVERFLOW,
+    ERR_FORBIDDEN,
+    ERR_IDEMPOTENCY_CONFLICT,
+    ERR_INCOMPATIBLE_PROTOCOL,
+    ERR_INTERNAL,
+    ERR_INVALID_PROTOCOL_HEADER,
+    ERR_INVALID_REQUEST,
+    ERR_MODEL_NOT_AVAILABLE,
+    ERR_NOT_FOUND,
+    ERR_PROVIDER_ERROR,
+    ERR_QUOTA_EXCEEDED,
+    ERR_QUEUE_FULL,
+    ERR_QUEUE_TIMEOUT,
+    ERR_RATE_LIMITED,
+    ERR_UNAUTHORIZED,
     EventEnvelope,
     ProtocolError,
     ProtocolKind,
