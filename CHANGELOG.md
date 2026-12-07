@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.22.2
+
+### Fixed
+
+- `redaction.RedactingFilter` now also scrubs exception tracebacks: formatters render `exc_info` after filters run, so the filter pre-formats and redacts `exc_text` (and redacts any pre-set `exc_text`), closing a leak where secrets in exception messages reached handlers unredacted.
+- `url_safety.validate_public_url` maps invalid ports to a clear `ValueError("URL port is invalid")` instead of leaking urllib's bare port-parsing error.
+- `sse.format_sse_frame` normalizes CR/LF/CRLF line endings in data before framing, so embedded carriage returns cannot corrupt frame boundaries.
+
 ## 0.22.1
 
 ### Fixed

@@ -529,3 +529,39 @@ def test_normalize_usage_tolerates_garbage_without_raising():
     assert usage.output_tokens == 0
     assert usage.total_tokens == 0
     assert normalize_usage(None).total_tokens == 0
+
+
+def test_ssrf_invalid_port_fails_with_clear_message(dns):
+    dns({"example.com": ["93.184.216.34"]})
+    with pytest.raises(ValueError, match="URL port is invalid"):
+        validate_public_url("http://example.com:99999/")
+    assert not is_public_url("http://example.com:99999/")
+    assert not is_public_url("http://example.com:notaport/")
+
+
+def test_redacting_filter_redacts_exc_info_traceback():
+    try:
+        raise RuntimeError("token=supersecretvalue exploded")
+    except RuntimeError:
+        record = logging.LogRecord(
+            name="t",
+            level=logging.ERROR,
+            pathname=__file__,
+            lineno=1,
+            msg="failed",
+            args=(),
+            exc_info=__import__("sys").exc_info(),
+        )
+    assert RedactingFilter().filter(record) is True
+    assert record.exc_text is not None
+    assert "supersecretvalue" not in record.exc_text
+    # A handler formatter must pick up the pre-redacted exc_text.
+    rendered = logging.Formatter("%(message)s").format(record)
+    assert "supersecretvalue" not in rendered
+
+
+def test_format_sse_frame_normalizes_cr_line_endings():
+    frame = format_sse_frame("a\r\nb\rc")
+    assert frame == "data: a\ndata: b\ndata: c\n\n"
+    parsed = list(iter_sse_frames(frame.splitlines(keepends=True)))
+    assert parsed[0].data == "a\nb\nc"

@@ -29,6 +29,7 @@ SECRET_KEY_NAMES = frozenset(
 
 _PLACEHOLDERS = frozenset({REDACTED, REDACTED_KEY, "***"})
 _PLACEHOLDER_FOLDED = frozenset(value.casefold() for value in _PLACEHOLDERS)
+_EXC_FORMATTER = logging.Formatter()
 
 _BEARER = re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}")
 _SECRET_ASSIGNMENT = re.compile(
@@ -185,11 +186,20 @@ class RedactingFilter(logging.Filter):
             message, secrets=self._secrets, replacement=self._replacement
         )
         record.args = ()
-        exc_text = getattr(record, "exc_text", None)
-        if exc_text:
-            record.exc_text = redact_text(
-                exc_text, secrets=self._secrets, replacement=self._replacement
-            )
+        # Formatters render exc_info *after* filters run, so redact the
+        # traceback text now: pre-format it into exc_text (which formatters
+        # prefer over re-rendering) and scrub that. A filter must never
+        # raise into the logging call, so failures leave the record as-is.
+        try:
+            exc_text = getattr(record, "exc_text", None)
+            if not exc_text and record.exc_info and record.exc_info[0] is not None:
+                exc_text = _EXC_FORMATTER.formatException(record.exc_info)
+            if exc_text:
+                record.exc_text = redact_text(
+                    exc_text, secrets=self._secrets, replacement=self._replacement
+                )
+        except Exception:
+            pass
         return True
 
 
