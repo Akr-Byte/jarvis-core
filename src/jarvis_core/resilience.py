@@ -113,6 +113,100 @@ class ProviderPool(Generic[T]):
         raise RuntimeError("no healthy provider is available")
 
 
+class CircuitOpenError(RuntimeError):
+    """Raised when a call is rejected because the circuit is open."""
+
+
+@dataclass
+class CircuitBreaker:
+    """Single-producer circuit breaker with a single half-open trial.
+
+    ``allow()`` admits calls while closed. After ``failure_threshold``
+    consecutive failures the circuit opens for ``recovery_seconds``; then
+    exactly one trial call is admitted (concurrent callers are rejected with
+    :class:`CircuitOpenError`). A trial that exits without reporting an
+    outcome can be released with :meth:`abandon_trial`, or automatically
+    re-admitted after ``trial_timeout`` seconds, so an abandoned trial never
+    wedges the circuit. Thread-safe.
+    """
+
+    failure_threshold: int = 3
+    recovery_seconds: float = 30.0
+    trial_timeout: float | None = None
+    _failures: int = field(default=0, init=False, repr=False)
+    _opened_at: float | None = field(default=None, init=False, repr=False)
+    _trial_started_at: float | None = field(default=None, init=False, repr=False)
+    _trial_in_progress: bool = field(default=False, init=False, repr=False)
+    _lock: RLock = field(default_factory=RLock, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if isinstance(self.failure_threshold, bool) or self.failure_threshold < 1:
+            raise ValueError("failure_threshold must be a positive integer")
+        if self.recovery_seconds < 0:
+            raise ValueError("recovery_seconds must be >= 0")
+        if self.trial_timeout is not None and self.trial_timeout <= 0:
+            raise ValueError("trial_timeout must be positive when set")
+
+    @property
+    def state(self) -> CircuitState:
+        with self._lock:
+            if self._opened_at is None:
+                return CircuitState.CLOSED
+            if monotonic() - self._opened_at >= self.recovery_seconds:
+                return CircuitState.HALF_OPEN
+            return CircuitState.OPEN
+
+    @property
+    def failures(self) -> int:
+        with self._lock:
+            return self._failures
+
+    def allow(self) -> None:
+        """Admit one call or raise :class:`CircuitOpenError`."""
+        with self._lock:
+            if self._opened_at is None:
+                return
+            now = monotonic()
+            if now - self._opened_at < self.recovery_seconds:
+                raise CircuitOpenError("circuit is open")
+            if self._trial_in_progress:
+                trial_expired = (
+                    self.trial_timeout is not None
+                    and self._trial_started_at is not None
+                    and now - self._trial_started_at > self.trial_timeout
+                )
+                if not trial_expired:
+                    raise CircuitOpenError(
+                        "circuit is open (half-open trial in progress)"
+                    )
+            self._trial_in_progress = True
+            self._trial_started_at = now
+
+    def abandon_trial(self) -> None:
+        """Release a half-open trial whose outcome was never reported."""
+        with self._lock:
+            self._trial_in_progress = False
+            self._trial_started_at = None
+
+    def success(self) -> None:
+        with self._lock:
+            self._failures = 0
+            self._opened_at = None
+            self._trial_in_progress = False
+            self._trial_started_at = None
+
+    def failure(self) -> None:
+        with self._lock:
+            if self._trial_in_progress or self._opened_at is not None:
+                self._opened_at = monotonic()
+                self._trial_in_progress = False
+                self._trial_started_at = None
+                return
+            self._failures += 1
+            if self._failures >= self.failure_threshold:
+                self._opened_at = monotonic()
+
+
 @dataclass
 class IdempotencyLedger:
     """Caches completed tool results so retries never repeat side effects.

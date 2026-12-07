@@ -1,21 +1,41 @@
 """Shared, provider-neutral agent runtime contracts and primitives."""
 
-__version__ = "0.20.0"
+__version__ = "0.21.0"
 
-from .env import env_csv, env_flag, env_float, env_int, env_list, env_text
+from .env import (
+    SENSITIVE_ENV_EXACT,
+    SENSITIVE_ENV_MARKERS,
+    env_csv,
+    env_flag,
+    env_float,
+    env_int,
+    env_list,
+    env_text,
+    scrub_secret_env,
+)
 from .error_envelope import (
     RETRY_AFTER_SECONDS,
     ErrorEnvelope,
     error_payload,
     retry_after_seconds,
 )
-from .http_headers import SAFE_REQUEST_ID_PATTERN, bearer_token, safe_request_id
+from .http_headers import (
+    SAFE_REQUEST_ID_PATTERN,
+    TRACEPARENT_HEADER,
+    bearer_token,
+    safe_request_id,
+    safe_traceparent,
+    traceparent_for,
+)
 from .keys import (
     DEFAULT_KEY_BYTES,
     MIN_KEY_BYTES,
     generate_api_key,
     hash_api_key,
+    hmac_sha256_hex,
     keys_equal,
+    sign_hmac_sha256,
+    verify_hmac_sha256,
 )
 from .redaction import (
     DEFAULT_PATTERNS,
@@ -126,11 +146,20 @@ from .policy import (
     ToolPermission,
     resolve_instructions,
 )
-from .resilience import CircuitState, IdempotencyLedger, ProviderHealth, ProviderPool
+from .resilience import (
+    CircuitBreaker,
+    CircuitOpenError,
+    CircuitState,
+    IdempotencyLedger,
+    ProviderHealth,
+    ProviderPool,
+)
 from .review import ChangeTransaction, ReviewHunk, ReviewState
 from .verification import ClaimAssessment, SourceAssessment, SourceKind, rank_sources
 from .teams import TaskStatus, TeamBoard, TeamTask
-from .telemetry import SpanRecord, Telemetry
+from .telemetry import SpanRecord, Telemetry, configure_otel
+from .rate_limit import RateLimitDecision, SlidingWindowRateLimiter
+from .sse import SSEFrame, iter_sse_frames
 from .calibration import RouteCalibrator, RouteObservation, RouteScore
 from .platform import (
     BackgroundJob,
@@ -248,6 +277,19 @@ __all__ = [
     "env_int",
     "env_list",
     "env_text",
+    "scrub_secret_env",
+    "SENSITIVE_ENV_EXACT",
+    "SENSITIVE_ENV_MARKERS",
+    "TRACEPARENT_HEADER",
+    "safe_traceparent",
+    "traceparent_for",
+    "CircuitBreaker",
+    "CircuitOpenError",
+    "RateLimitDecision",
+    "SlidingWindowRateLimiter",
+    "SSEFrame",
+    "iter_sse_frames",
+    "configure_otel",
     "ErrorEnvelope",
     "RETRY_AFTER_SECONDS",
     "error_payload",
@@ -258,6 +300,9 @@ __all__ = [
     "generate_api_key",
     "hash_api_key",
     "keys_equal",
+    "hmac_sha256_hex",
+    "sign_hmac_sha256",
+    "verify_hmac_sha256",
     "DEFAULT_KEY_BYTES",
     "MIN_KEY_BYTES",
     "run_evals",
