@@ -145,6 +145,20 @@ def test_ssrf_link_local_with_zone_id_rejected(dns):
     assert not is_public_url("http://v6.example.com/")
 
 
+def test_ssrf_multicast_and_mapped_addresses(dns):
+    dns(
+        {
+            "multi.example.com": ["224.0.0.1"],
+            "mapped-private.example.com": ["::ffff:10.0.0.1"],
+            "mapped-public.example.com": ["::ffff:93.184.216.34"],
+        }
+    )
+    # is_global accepts multicast; fetch targets must be unicast.
+    assert not is_public_url("http://multi.example.com/")
+    assert not is_public_url("http://mapped-private.example.com/")
+    assert is_public_url("http://mapped-public.example.com/")
+
+
 # --- asgi middleware ---------------------------------------------------------------
 
 
