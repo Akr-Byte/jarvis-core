@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Iterable
 from typing import Any, TypeVar
@@ -155,11 +156,64 @@ def redact_strings(value: T, *, secrets: Iterable[str] = ()) -> T:
     return value
 
 
+class RedactingFilter(logging.Filter):
+    """Logging filter that scrubs secrets from emitted records in place.
+
+    The record's formatted message (``msg`` with ``args`` pre-applied) and
+    any pre-formatted ``exc_text`` are redacted, so every handler/filter
+    downstream only ever sees scrubbed text. ``secrets`` are additional
+    literal values to remove wherever they appear.
+    """
+
+    def __init__(
+        self,
+        name: str = "",
+        *,
+        secrets: Iterable[str] = (),
+        replacement: str = REDACTED,
+    ) -> None:
+        super().__init__(name)
+        self._secrets = tuple(secrets)
+        self._replacement = replacement
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            message = record.getMessage()
+        except Exception:
+            message = str(record.msg)
+        record.msg = redact_text(
+            message, secrets=self._secrets, replacement=self._replacement
+        )
+        record.args = ()
+        exc_text = getattr(record, "exc_text", None)
+        if exc_text:
+            record.exc_text = redact_text(
+                exc_text, secrets=self._secrets, replacement=self._replacement
+            )
+        return True
+
+
+def redact_log_event(
+    logger: Any, method_name: str, event_dict: dict[str, Any]
+) -> dict[str, Any]:
+    """Structlog-compatible processor redacting every value in an event dict.
+
+    Duck-typed (no structlog import): matches the processor signature
+    ``(logger, method_name, event_dict) -> event_dict``, so services with
+    structlog pipelines can list it directly; other services can call the
+    underlying ``redact_value`` equivalently.
+    """
+    _ = (logger, method_name)
+    return redact_value(event_dict, replacement=REDACTED)
+
+
 __all__ = [
     "DEFAULT_PATTERNS",
     "REDACTED",
     "REDACTED_KEY",
     "SECRET_KEY_NAMES",
+    "RedactingFilter",
+    "redact_log_event",
     "redact_strings",
     "redact_text",
     "redact_value",

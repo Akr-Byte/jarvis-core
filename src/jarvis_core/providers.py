@@ -31,6 +31,8 @@ class ModelUsage:
     output_tokens: int = 0
     total_tokens: int = 0
     estimated_cost: float | None = None
+    cached_tokens: int = 0
+    reasoning_tokens: int = 0
 
 
 @dataclass(frozen=True)
@@ -66,23 +68,59 @@ class ModelProvider(Protocol):
     def last_usage(self) -> ModelUsage: ...
 
 
+def _safe_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value or default)
+    except (TypeError, ValueError):
+        return default
+
+
 def normalize_usage(value: Mapping[str, Any] | None) -> ModelUsage:
-    """Normalize common provider usage mappings without importing an SDK."""
+    """Normalize common provider usage mappings without importing an SDK.
+
+    Accepts the OpenAI spellings (``prompt_tokens``/``completion_tokens``)
+    and the canonical input/output spellings, including nested
+    ``prompt_tokens_details.cached_tokens`` and
+    ``completion_tokens_details.reasoning_tokens`` counters (the same
+    extraction Forge's local normalizer performed). Non-numeric values
+    coerce to 0 rather than raising.
+    """
 
     value = value or {}
-    input_tokens = int(value.get("input_tokens", value.get("prompt_tokens", 0)) or 0)
-    output_tokens = int(
-        value.get("output_tokens", value.get("completion_tokens", 0)) or 0
+    input_tokens = _safe_int(value.get("input_tokens", value.get("prompt_tokens", 0)))
+    output_tokens = _safe_int(
+        value.get("output_tokens", value.get("completion_tokens", 0))
     )
-    total_tokens = int(value.get("total_tokens", input_tokens + output_tokens) or 0)
+    total_tokens = _safe_int(
+        value.get("total_tokens", input_tokens + output_tokens)
+    ) or (input_tokens + output_tokens)
+    cached_tokens = _safe_int(
+        value.get("cached_tokens", value.get("cached_input_tokens", 0))
+    )
+    prompt_details = value.get("prompt_tokens_details")
+    if isinstance(prompt_details, Mapping):
+        cached_tokens = cached_tokens or _safe_int(
+            prompt_details.get("cached_tokens", 0)
+        )
+    reasoning_tokens = _safe_int(value.get("reasoning_tokens", 0))
+    completion_details = value.get("completion_tokens_details")
+    if isinstance(completion_details, Mapping):
+        reasoning_tokens = reasoning_tokens or _safe_int(
+            completion_details.get("reasoning_tokens", 0)
+        )
     estimated_cost = value.get("estimated_cost")
     if estimated_cost is not None:
-        estimated_cost = float(estimated_cost)
+        try:
+            estimated_cost = float(estimated_cost)
+        except (TypeError, ValueError):
+            estimated_cost = None
     return ModelUsage(
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         total_tokens=total_tokens,
         estimated_cost=estimated_cost,
+        cached_tokens=cached_tokens,
+        reasoning_tokens=reasoning_tokens,
     )
 
 

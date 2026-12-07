@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from threading import RLock
 from time import monotonic
-from typing import Callable, Generic, TypeVar
+from time import sleep as _sleep
+from typing import Generic, TypeVar
 
 T = TypeVar("T")
 
@@ -233,3 +236,77 @@ class IdempotencyLedger:
                 return result
             finally:
                 self.in_flight.discard(key)
+
+
+def _validate_retry_bounds(
+    max_attempts: int, base_delay_seconds: float, max_delay_seconds: float
+) -> None:
+    if max_attempts < 1:
+        raise ValueError("max_attempts must be >= 1")
+    if base_delay_seconds < 0 or max_delay_seconds < 0:
+        raise ValueError("retry delays must be >= 0")
+
+
+def retry_call(
+    operation: Callable[[], T],
+    *,
+    max_attempts: int = 3,
+    base_delay_seconds: float = 0.25,
+    max_delay_seconds: float = 4.0,
+    retry_if: Callable[[BaseException], bool] | None = None,
+    on_retry: Callable[[BaseException, int], None] | None = None,
+    sleep: Callable[[float], None] = _sleep,
+) -> T:
+    """Run ``operation`` with bounded exponential-backoff retries.
+
+    ``retry_if`` decides whether a failure is retryable (default: every
+    ``Exception``; process-control exceptions are never caught). ``on_retry``
+    is invoked with ``(exception, attempt)`` before each backoff sleep, which
+    is where callers attach logging/metrics. ``sleep`` is injectable for
+    tests. The last exception is re-raised when attempts are exhausted or a
+    failure is not retryable.
+    """
+    _validate_retry_bounds(max_attempts, base_delay_seconds, max_delay_seconds)
+    last_error: BaseException | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return operation()
+        except Exception as exc:
+            last_error = exc
+            if attempt >= max_attempts or (retry_if is not None and not retry_if(exc)):
+                raise
+            if on_retry is not None:
+                on_retry(exc, attempt)
+            sleep(min(max_delay_seconds, base_delay_seconds * (2 ** (attempt - 1))))
+    assert last_error is not None  # pragma: no cover - loop always returns/raises
+    raise last_error
+
+
+async def retry_async(
+    operation: Callable[[], Awaitable[T]],
+    *,
+    max_attempts: int = 3,
+    base_delay_seconds: float = 0.25,
+    max_delay_seconds: float = 4.0,
+    retry_if: Callable[[BaseException], bool] | None = None,
+    on_retry: Callable[[BaseException, int], None] | None = None,
+    sleep: Callable[[float], Awaitable[None]] | None = None,
+) -> T:
+    """Async twin of :func:`retry_call` (``asyncio.sleep`` by default)."""
+    _validate_retry_bounds(max_attempts, base_delay_seconds, max_delay_seconds)
+    sleep_fn = sleep if sleep is not None else asyncio.sleep
+    last_error: BaseException | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return await operation()
+        except Exception as exc:
+            last_error = exc
+            if attempt >= max_attempts or (retry_if is not None and not retry_if(exc)):
+                raise
+            if on_retry is not None:
+                on_retry(exc, attempt)
+            await sleep_fn(
+                min(max_delay_seconds, base_delay_seconds * (2 ** (attempt - 1)))
+            )
+    assert last_error is not None  # pragma: no cover - loop always returns/raises
+    raise last_error

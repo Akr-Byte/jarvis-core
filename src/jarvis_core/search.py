@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 from urllib.parse import urlparse
 
 
@@ -60,6 +60,45 @@ def normalize_search_results(
         if len(results) >= limit:
             break
     return results
+
+
+def parse_searxng_results(
+    payload: Mapping[str, Any] | None,
+    *,
+    limit: int = 8,
+    max_snippet_chars: int = 1_200,
+) -> list[SearchResult]:
+    """Parse a SearXNG ``format=json`` payload into normalized results.
+
+    Maps SearXNG's ``content``/``publishedDate`` fields onto the canonical
+    ``SearchResult`` shape (source = URL hostname), then applies the same
+    URL validation, dedupe, and bounding as ``normalize_search_results``.
+    Non-dict payloads or missing ``results`` yield ``[]``.
+    """
+    if not isinstance(payload, Mapping):
+        return []
+    raw_items = payload.get("results")
+    if not isinstance(raw_items, list):
+        return []
+    mapped: list[dict[str, Any]] = []
+    for item in raw_items:
+        if not isinstance(item, Mapping):
+            continue
+        url = str(item.get("url") or "").strip()
+        if not url:
+            continue
+        mapped.append(
+            {
+                "title": item.get("title") or url,
+                "url": url,
+                "snippet": item.get("content") or item.get("snippet") or "",
+                "published_at": item.get("publishedDate") or item.get("published_at"),
+                "source": urlparse(url).hostname or "",
+            }
+        )
+    return normalize_search_results(
+        mapped, limit=limit, max_snippet_chars=max_snippet_chars
+    )
 
 
 def citation_context(results: Iterable[SearchResult]) -> str:
