@@ -46,7 +46,12 @@ def validate_public_url(url: str, *, allow_private: bool = False) -> str:
         or host_l.endswith(".local")
     ):
         raise ValueError("URL host is not allowed")
-    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        # urlparse raises a bare ValueError for out-of-range/non-numeric ports.
+        raise ValueError("URL port is invalid") from exc
+    port = port or (443 if parsed.scheme == "https" else 80)
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except (OSError, socket.gaierror, UnicodeError) as exc:

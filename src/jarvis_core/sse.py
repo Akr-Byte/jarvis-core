@@ -97,7 +97,7 @@ def format_sse_frame(
         lines.append(f"id: {frame_id_text}")
     if event is not None:
         lines.append(f"event: {event}")
-    for data_line in str(data).split("\n"):
+    for data_line in str(data).replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         lines.append(f"data: {data_line}")
     return "\n".join(lines) + "\n\n"
 
