@@ -384,3 +384,30 @@ def test_scrub_secret_env_invalid_url_and_default_environ(monkeypatch):
     assert "DEFAULTED_SECRET_KEY" not in scrubbed_default
     assert scrubbed_default["DEFAULTED_PLAIN"] == "visible"
     assert "DEFAULTED_SECRET_KEY" in __import__("os").environ
+
+
+# --- keys: webhook HMAC helpers ---------------------------------------------------
+
+
+def test_hmac_sign_and_verify_roundtrip():
+    from jarvis_core import hmac_sha256_hex, sign_hmac_sha256, verify_hmac_sha256
+
+    assert verify_hmac_sha256("secret", b"body", sign_hmac_sha256("secret", b"body"))
+    expected = hmac_sha256_hex("secret", b"body")
+    assert sign_hmac_sha256("secret", b"body") == f"sha256={expected}"
+    assert hmac_sha256_hex(b"secret", "body") == expected
+    # Hex case and surrounding whitespace are tolerated.
+    assert verify_hmac_sha256("secret", b"body", f"sha256={expected.upper()} ")
+    # Bare hex verifies when no prefix is required.
+    assert verify_hmac_sha256("secret", b"body", expected, prefix="")
+
+
+def test_verify_hmac_sha256_fails_closed():
+    from jarvis_core import verify_hmac_sha256
+
+    assert not verify_hmac_sha256("", b"body", "sha256=abc")
+    assert not verify_hmac_sha256("secret", b"body", None)
+    assert not verify_hmac_sha256("secret", b"body", "")
+    assert not verify_hmac_sha256("secret", b"body", "md5=abc")
+    assert not verify_hmac_sha256("secret", b"tampered", "sha256=" + "0" * 64)
+    assert not verify_hmac_sha256("secret", b"body", "sha256=not-hex")

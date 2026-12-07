@@ -31,10 +31,52 @@ def keys_equal(left: str | None, right: str | None) -> bool:
     return hmac.compare_digest(left, right)
 
 
+def hmac_sha256_hex(secret: str | bytes, payload: bytes | str) -> str:
+    """Return the hex HMAC-SHA256 of ``payload`` under ``secret``."""
+    key = secret.encode("utf-8") if isinstance(secret, str) else secret
+    body = payload.encode("utf-8") if isinstance(payload, str) else payload
+    return hmac.new(key, body, hashlib.sha256).hexdigest()
+
+
+def sign_hmac_sha256(
+    secret: str | bytes, payload: bytes | str, *, prefix: str = "sha256="
+) -> str:
+    """Return a ``prefix``-ed hex HMAC-SHA256 signature for outbound webhooks."""
+    return f"{prefix}{hmac_sha256_hex(secret, payload)}"
+
+
+def verify_hmac_sha256(
+    secret: str | bytes,
+    payload: bytes | str,
+    signature: str | None,
+    *,
+    prefix: str = "sha256=",
+) -> bool:
+    """Verify a hex HMAC-SHA256 ``signature`` over the exact payload.
+
+    Fails closed: an empty secret or a missing/mismatching signature never
+    verifies. When ``prefix`` is non-empty the signature must carry it
+    (e.g. WhatsApp's ``sha256=<hex>`` header); hex comparison is
+    case-insensitive and constant-time.
+    """
+    if not secret or not signature:
+        return False
+    normalized = signature.strip()
+    if prefix:
+        if not normalized.startswith(prefix):
+            return False
+        normalized = normalized[len(prefix) :]
+    expected = hmac_sha256_hex(secret, payload)
+    return hmac.compare_digest(expected, normalized.casefold())
+
+
 __all__ = [
     "DEFAULT_KEY_BYTES",
     "MIN_KEY_BYTES",
     "generate_api_key",
     "hash_api_key",
     "keys_equal",
+    "hmac_sha256_hex",
+    "sign_hmac_sha256",
+    "verify_hmac_sha256",
 ]

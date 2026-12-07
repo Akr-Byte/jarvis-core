@@ -32,7 +32,10 @@ from .keys import (
     MIN_KEY_BYTES,
     generate_api_key,
     hash_api_key,
+    hmac_sha256_hex,
     keys_equal,
+    sign_hmac_sha256,
+    verify_hmac_sha256,
 )
 from .redaction import (
     DEFAULT_PATTERNS,
@@ -297,6 +300,9 @@ __all__ = [
     "generate_api_key",
     "hash_api_key",
     "keys_equal",
+    "hmac_sha256_hex",
+    "sign_hmac_sha256",
+    "verify_hmac_sha256",
     "DEFAULT_KEY_BYTES",
     "MIN_KEY_BYTES",
     "run_evals",

@@ -27,6 +27,12 @@
 - **OTLP bootstrap** (`jarvis_core.telemetry.configure_otel`): idempotent, lazy
   OpenTelemetry SDK configuration when an endpoint is configured; a no-op otherwise,
   preserving the dependency-free JSONL fallback.
+- **Webhook HMAC helpers** (`jarvis_core.keys`): `hmac_sha256_hex`, `sign_hmac_sha256`,
+  and fail-closed `verify_hmac_sha256` for provider webhook signatures (e.g.
+  WhatsApp `X-Hub-Signature-256`, signed outbound webhooks). Channel integrations
+  themselves (Telegram/WhatsApp clients and webhook routers) intentionally stay in
+  their services: they are provider-specific and need HTTP stacks, while these
+  primitives are provider-neutral.
 
 All additions are additive: every 0.20.0 public API remains available unchanged.
 
