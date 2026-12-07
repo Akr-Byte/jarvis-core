@@ -133,3 +133,53 @@ class Telemetry:
             "errors": sum(item.status == "error" for item in self.records),
             "duration_ms": sum(durations),
         }
+
+
+_OTEL_CONFIGURED: bool | None = None
+
+
+def configure_otel(
+    service_name: str = "jarvis",
+    *,
+    endpoint: str | None = None,
+) -> bool:
+    """Configure an OTLP-forwarding SDK provider when an endpoint is set.
+
+    The endpoint comes from the argument or ``OTEL_EXPORTER_OTLP_ENDPOINT``.
+    Without one this is a no-op (and a later call may still configure once an
+    endpoint appears) and the dependency-free JSONL fallback remains
+    available. Returns True when an SDK provider is in place (installed by
+    this call, a previous call, or pre-existing), False otherwise. Safe to
+    call repeatedly; the setup attempt itself happens at most once.
+    """
+    global _OTEL_CONFIGURED
+    if _OTEL_CONFIGURED is not None:
+        return _OTEL_CONFIGURED
+    target = endpoint or os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+    if not target:
+        return False
+    try:
+        from opentelemetry import trace  # type: ignore
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (  # type: ignore
+            OTLPSpanExporter,
+        )
+        from opentelemetry.sdk.resources import Resource  # type: ignore
+        from opentelemetry.sdk.trace import TracerProvider  # type: ignore
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor  # type: ignore
+
+        current = trace.get_tracer_provider()
+        if current.__class__.__module__.startswith("opentelemetry.sdk"):
+            _OTEL_CONFIGURED = True
+            return True
+        provider = TracerProvider(
+            resource=Resource.create({"service.name": service_name})
+        )
+        provider.add_span_processor(
+            BatchSpanProcessor(OTLPSpanExporter(endpoint=target))
+        )
+        trace.set_tracer_provider(provider)
+    except Exception:
+        _OTEL_CONFIGURED = False
+        return False
+    _OTEL_CONFIGURED = True
+    return True

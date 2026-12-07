@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.21.0
+
+### Added
+
+- **W3C trace context** in `jarvis_core.http_headers`: `TRACEPARENT_HEADER`,
+  `safe_traceparent` (canonicalizes valid `traceparent` values, rejects malformed,
+  zero-id, and reserved-version (`ff`) values), and `traceparent_for` (explicit
+  inbound context wins; otherwise a stable trace id derived from a caller seed with
+  a fresh span id per request). Promoted from identical copies in Jarvis CLI and Forge.
+- **Circuit breaker** in `jarvis_core.resilience`: thread-safe `CircuitBreaker` with
+  `CircuitOpenError`, single-trial half-open probing, optional trial timeout, and
+  `abandon_trial()` for outcomes that were never reported. Promoted from the
+  jarvis-inference gateway implementation; existing `ProviderHealth`/`ProviderPool`
+  behavior is unchanged.
+- **Sliding-window rate limiter** (`jarvis_core.rate_limit`): in-memory,
+  thread-safe `SlidingWindowRateLimiter.check_and_hit`/`peek` returning a
+  `RateLimitDecision` with accurate `retry_after_seconds`; rejected hits are not
+  recorded. Persistence stays with each service.
+- **SSE frame parser** (`jarvis_core.sse`): transport-neutral `iter_sse_frames`
+  yielding `SSEFrame` values from decoded lines (multi-line `data:`, `id:`, `event:`,
+  comments, CRLF, end-of-input flush).
+- **Credential environment scrubbing** (`jarvis_core.env.scrub_secret_env`): drops
+  credential-bearing variables (name markers, exact sensitive names, URL-embedded
+  credentials) unless explicitly allowed. Promoted from Jarvis CLI subprocess hygiene.
+- **OTLP bootstrap** (`jarvis_core.telemetry.configure_otel`): idempotent, lazy
+  OpenTelemetry SDK configuration when an endpoint is configured; a no-op otherwise,
+  preserving the dependency-free JSONL fallback.
+
+All additions are additive: every 0.20.0 public API remains available unchanged.
+
 ## 0.20.0
 
 ### Changed
