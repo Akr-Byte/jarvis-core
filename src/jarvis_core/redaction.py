@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, MutableMapping
 from typing import Any, TypeVar
 
 T = TypeVar("T")
@@ -194,8 +194,8 @@ class RedactingFilter(logging.Filter):
 
 
 def redact_log_event(
-    logger: Any, method_name: str, event_dict: dict[str, Any]
-) -> dict[str, Any]:
+    logger: Any, method_name: str, event_dict: MutableMapping[str, Any]
+) -> MutableMapping[str, Any]:
     """Structlog-compatible processor redacting every value in an event dict.
 
     Duck-typed (no structlog import): matches the processor signature
