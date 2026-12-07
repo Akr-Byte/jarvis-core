@@ -565,3 +565,98 @@ def test_format_sse_frame_normalizes_cr_line_endings():
     assert frame == "data: a\ndata: b\ndata: c\n\n"
     parsed = list(iter_sse_frames(frame.splitlines(keepends=True)))
     assert parsed[0].data == "a\nb\nc"
+
+
+# --- credentials: Fernet wrapper -----------------------------------------------------
+
+
+def test_fernet_cipher_roundtrip_and_prefixed_format():
+    pytest.importorskip("cryptography")
+    from jarvis_core import FernetCipher, derive_key_from_passphrase
+
+    cipher = FernetCipher(FernetCipher.generate_key())
+    token = cipher.encrypt("s3cret")
+    assert cipher.decrypt(token) == "s3cret"
+    prefixed = cipher.encrypt_prefixed("s3cret")
+    assert prefixed.startswith("enc::")
+    assert cipher.decrypt_prefixed(prefixed) == "s3cret"
+    assert (
+        cipher.decrypt_prefixed("legacy-plain", allow_legacy_plaintext=True)
+        == "legacy-plain"
+    )
+    with pytest.raises(ValueError):
+        cipher.decrypt("not-a-token")
+    with pytest.raises(ValueError):
+        cipher.decrypt_prefixed("legacy-plain")
+    assert FernetCipher.is_valid_key(FernetCipher.generate_key())
+    assert not FernetCipher.is_valid_key("not-a-key")
+    # Passphrase derivation is deterministic (Newsroom legacy scheme).
+    assert derive_key_from_passphrase("pw") == derive_key_from_passphrase("pw")
+    derived = FernetCipher(derive_key_from_passphrase("pw"))
+    assert derived.decrypt(derived.encrypt("x")) == "x"
+
+
+# --- tokens: reservation persistence round-trip -------------------------------------
+
+
+def test_token_ledger_reservations_survive_save_load(tmp_path):
+    from jarvis_core import TokenLedger
+
+    ledger = TokenLedger()
+    reservation = ledger.reserve("agent-1", 100, 50)
+    path = tmp_path / "ledger.json"
+    ledger.save(path)
+
+    loaded = TokenLedger.load(path)
+    assert reservation.id in loaded._reservations
+    assert loaded._reservations[reservation.id].input_tokens == 100
+    # Semantic check: the restored reservation still counts against budget.
+    assert loaded.totals(include_reserved=True).input_tokens == 100
+
+
+def test_token_ledger_loads_legacy_reservations_key(tmp_path):
+    from jarvis_core import TokenLedger
+
+    path = tmp_path / "legacy.json"
+    path.write_text(
+        '{"version": 1, "budget": {}, "entries": [], "usage_events": [],'
+        ' "reserved": {"input_tokens": 999},'
+        ' "_reservations": {"r-1": {"id": "r-1", "agent": "a",'
+        ' "input_tokens": 7, "output_tokens": 3}}}',
+        encoding="utf-8",
+    )
+    loaded = TokenLedger.load(path)
+    assert loaded._reservations["r-1"].input_tokens == 7
+
+
+# --- protocol Usage delegation + contracts alias -------------------------------------
+
+
+def test_protocol_usage_from_mapping_uses_normalizer():
+    from jarvis_core import ProtocolUsage
+
+    usage = ProtocolUsage.from_mapping(
+        {
+            "prompt_tokens": 10,
+            "completion_tokens": "20",
+            "prompt_tokens_details": {"cached_tokens": 4},
+            "cost_usd": 0.25,
+        }
+    )
+    assert usage is not None
+    assert usage.input_tokens == 10
+    assert usage.output_tokens == 20
+    assert usage.total_tokens == 30
+    assert usage.cached_input_tokens == 4
+    assert usage.cost_usd == 0.25
+    assert ProtocolUsage.from_mapping(None) is None
+
+
+def test_capability_descriptor_is_protocol_capability_alias():
+    from jarvis_core.contracts import CapabilityDescriptor
+    from jarvis_core.protocol import Capability
+
+    assert CapabilityDescriptor is Capability
+    descriptor = CapabilityDescriptor(name="chat", features=frozenset({"streaming"}))
+    assert descriptor.supports(["streaming"])
+    assert not descriptor.supports(["embeddings"])

@@ -49,6 +49,8 @@ The intended production topology has independent sibling consumers:
 
 Jarvis and AI Stack may both consume the published Core package, but neither application may depend on the other's internal modules. Core must never depend on either downstream application, the inference gateway, a provider SDK, or deployment infrastructure. Jarvis owns local agent orchestration and task-level evaluation; AI Stack owns its server-side orchestration, persistence and telemetry; `jarvis-inference` owns model execution and bounded scheduling.
 
+**Blessed exceptions (adopted by multiple consumers; removing them is a cross-repo migration, not a cleanup):** `inference_client` + `http_keepalive` are the shared client for the jarvis-inference OpenAI-compatible gateway (queue-admission semantics included); `sandbox.build_task_command` constructs sandbox argv (policy construction only — execution always stays in consumers); the file-backed helpers (`FileArtifactStore`, ledger/trace/calibration JSON persistence) are consumer-opt-in stores with no deployment wiring. `credentials.FernetCipher` lazily imports `cryptography` only when constructed, preserving the dependency-free import surface. New gateway/device-specific code should not extend these exceptions without a consumer in at least two services.
+
 ## Required validation
 
 Before opening or updating a PR, run the repository validation commands in `CONTRIBUTING.md`, including formatting, linting, type checks, tests, build, and package metadata validation.

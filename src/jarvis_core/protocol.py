@@ -16,6 +16,8 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any, Mapping, Sequence
 
+from .providers import normalize_usage
+
 AGENT_PROTOCOL_VERSION = 1
 INFERENCE_PROTOCOL_VERSION = 1
 EVENT_SCHEMA_VERSION = 1
@@ -151,21 +153,25 @@ class Usage:
     def from_mapping(cls, value: Mapping[str, Any] | None) -> "Usage | None":
         if not isinstance(value, Mapping):
             return None
-        input_tokens = int(
-            value.get("input_tokens", value.get("prompt_tokens", 0)) or 0
-        )
-        output_tokens = int(
-            value.get("output_tokens", value.get("completion_tokens", 0)) or 0
-        )
-        total = int(value.get("total_tokens", input_tokens + output_tokens) or 0)
+        # Delegate tolerant parsing (nested cached/reasoning counters,
+        # non-numeric coercion) to providers.normalize_usage; wire-specific
+        # fields (cost_usd/currency/estimated) stay protocol-owned.
+        normalized = normalize_usage(value)
         cost = value.get("cost_usd")
+        if cost is None:
+            cost = normalized.estimated_cost
+        else:
+            try:
+                cost = float(cost)
+            except (TypeError, ValueError):
+                cost = None
         return cls(
-            input_tokens=max(0, input_tokens),
-            output_tokens=max(0, output_tokens),
-            total_tokens=max(0, total),
-            cached_input_tokens=max(0, int(value.get("cached_input_tokens", 0) or 0)),
+            input_tokens=max(0, normalized.input_tokens),
+            output_tokens=max(0, normalized.output_tokens),
+            total_tokens=max(0, normalized.total_tokens),
+            cached_input_tokens=max(0, normalized.cached_tokens),
             estimated=bool(value.get("estimated", False)),
-            cost_usd=float(cost) if cost is not None else None,
+            cost_usd=cost,
             currency=str(value.get("currency", "USD") or "USD"),
         )
 

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import json
+from dataclasses import asdict, dataclass
 from math import exp
 from pathlib import Path
 from time import time
 from typing import Any, Iterable
+
+from ._persistence import atomic_write_json
 
 
 @dataclass(frozen=True)
@@ -186,13 +188,9 @@ class RouteCalibrator:
     def save(self) -> None:
         if not self.path:
             return
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
-        tmp.write_text(
-            json.dumps([item.to_dict() for item in self.observations], indent=2),
-            encoding="utf-8",
+        atomic_write_json(
+            self.path, [item.to_dict() for item in self.observations], indent=2
         )
-        tmp.replace(self.path)
 
     def load(self) -> None:
         if not self.path:

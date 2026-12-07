@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.23.0
+
+### Added
+
+- **Fernet credential encryption** (`jarvis_core.credentials`): `FernetCipher` (encrypt/decrypt/prefixed formats, key generation/validation) and `derive_key_from_passphrase` for legacy passphrase-derived keys. `cryptography` is imported lazily at construction time only, preserving Core's dependency-free import surface. Promoted from the three incompatible per-service implementations (AI Stack BYOK, Forge credentials, Newsroom secrets).
+- **Top-level exports completed**: `execution_evidence`/checkpoint types, `KeepAliveOpener`/`default_opener`, protocol `ERR_*` constants, and the credentials helpers are now importable from `jarvis_core` directly (previously submodule-only or omitted).
+
+### Fixed
+
+- `TokenLedger` persistence: `to_dict()` now serializes actual reservations under `"reservations"` (previously wrote only a totals dict under `"reserved"`, while `load()` read `"_reservations"` — reservations were silently lost across save/load). `load()` accepts both new and legacy layouts.
+- `protocol.Usage.from_mapping` delegates tolerant parsing to `providers.normalize_usage` (nested cached/reasoning counters, non-numeric coercion), preserving wire fields (`cost_usd`, `currency`, `estimated`).
+
+### Changed
+
+- `contracts.CapabilityDescriptor` is now an alias of canonical `protocol.Capability` (identical name/version/features + `supports()` semantics) so the two capability vocabularies cannot drift.
+- `compile_context`/`ContextItem`/`CompiledContext` moved from `reliability` to `context` (reliability re-exports them); token estimation now uses `estimate_tokens` instead of a `len//4` heuristic.
+- Internal persistence sites (calibration, failure memory, tracing, telemetry, artifacts, token ledger) share one atomic-write helper (`_persistence`): crash-safe tmp+replace instead of in-place truncation.
+- `AGENTS.md` now explicitly blesses the adopted boundary exceptions (shared gateway client, sandbox argv construction, opt-in file stores, lazy cryptography) so future additions are judged against a written rule.
+
+All additions are additive for consumers on 0.22.x (only the TokenLedger save format gains a key; loads remain compatible both ways).
+
 ## 0.22.2
 
 ### Fixed
