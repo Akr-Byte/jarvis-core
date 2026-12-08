@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.23.3
+
+- `InferenceClient.stream` deadline is now an **idle** deadline (reset on
+  every received line) instead of a total wall-clock deadline. Long
+  generations that keep producing chunks are no longer capped by total
+  duration; stalls between chunks still time out, and the response-size
+  cap still bounds total output. This makes streaming usable for big
+  tasks whose single turn legitimately runs for many minutes.
+
 ## 0.23.2
 
 - `retry_call` resolves its default sleeper (`time.sleep`) at call time
