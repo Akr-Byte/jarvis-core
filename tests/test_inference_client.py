@@ -150,6 +150,35 @@ def test_stream_decodes_sse_and_stops_at_done():
     assert events[0]["choices"][0]["delta"]["content"] == "hello"
 
 
+def test_stream_deadline_is_idle_not_wall_clock(monkeypatch):
+    # Total elapsed (250s) exceeds the 120s timeout, but every inter-chunk
+    # gap is within it: an idle deadline completes, a wall-clock one fails.
+    import jarvis_core.inference_client as inference_client_module
+
+    clock = iter([0.0, 0.0, 100.0, 200.0, 250.0])
+    monkeypatch.setattr(inference_client_module.time, "monotonic", lambda: next(clock))
+
+    def opener(_request, timeout):
+        return FakeResponse(
+            b"",
+            lines=[
+                b'data: {"choices":[{"delta":{"content":"a"}}]}\n',
+                b'data: {"choices":[{"delta":{"content":"b"}}]}\n',
+                b"data: [DONE]\n",
+            ],
+        )
+
+    client = InferenceClient(InferenceConfig("http://inference/v1"), opener=opener)
+    events = list(
+        client.stream(
+            model="qwen3:1.7b",
+            messages=[{"role": "user", "content": "hi"}],
+            timeout=120,
+        )
+    )
+    assert [e["choices"][0]["delta"]["content"] for e in events] == ["a", "b"]
+
+
 def test_non_streaming_timeout_is_non_retryable():
     from urllib.error import URLError
 

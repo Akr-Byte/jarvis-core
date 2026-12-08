@@ -284,17 +284,24 @@ class InferenceClient:
             raise InferenceClientError("Inference queue retry budget exhausted")
         with response:
             total_bytes = 0
-            stream_deadline = time.monotonic() + (timeout or self.config.timeout)
+            effective_timeout = timeout or self.config.timeout
+            # Idle deadline, not wall-clock: reset on every received line so
+            # long-but-progressing generations (big tasks) are bounded by
+            # stalls between chunks, never by total duration. The response
+            # size cap above still bounds total output.
+            stream_deadline = time.monotonic() + effective_timeout
             try:
                 for line in response:
+                    now = time.monotonic()
+                    if now > stream_deadline:
+                        raise InferenceClientError(
+                            "Inference stream exceeded the idle deadline"
+                        )
+                    stream_deadline = now + effective_timeout
                     total_bytes += len(line)
                     if total_bytes > MAX_RESPONSE_BYTES:
                         raise InferenceClientError(
                             "Inference stream exceeded the response size limit"
-                        )
-                    if time.monotonic() > stream_deadline:
-                        raise InferenceClientError(
-                            "Inference stream exceeded the wall-clock deadline"
                         )
                     if not line.startswith(b"data:"):
                         continue
