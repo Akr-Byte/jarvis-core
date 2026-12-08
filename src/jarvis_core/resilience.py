@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from threading import RLock
 from time import monotonic
-from time import sleep as _sleep
 from typing import Generic, TypeVar
 
 T = TypeVar("T")
@@ -255,7 +255,7 @@ def retry_call(
     max_delay_seconds: float = 4.0,
     retry_if: Callable[[BaseException], bool] | None = None,
     on_retry: Callable[[BaseException, int], None] | None = None,
-    sleep: Callable[[float], None] = _sleep,
+    sleep: Callable[[float], None] | None = None,
 ) -> T:
     """Run ``operation`` with bounded exponential-backoff retries.
 
@@ -263,10 +263,12 @@ def retry_call(
     ``Exception``; process-control exceptions are never caught). ``on_retry``
     is invoked with ``(exception, attempt)`` before each backoff sleep, which
     is where callers attach logging/metrics. ``sleep`` is injectable for
-    tests. The last exception is re-raised when attempts are exhausted or a
-    failure is not retryable.
+    tests; when omitted, ``time.sleep`` is resolved at call time (so
+    patching ``time.sleep`` intercepts backoff). The last exception is
+    re-raised when attempts are exhausted or a failure is not retryable.
     """
     _validate_retry_bounds(max_attempts, base_delay_seconds, max_delay_seconds)
+    sleep_fn = sleep if sleep is not None else time.sleep
     last_error: BaseException | None = None
     for attempt in range(1, max_attempts + 1):
         try:
@@ -277,7 +279,7 @@ def retry_call(
                 raise
             if on_retry is not None:
                 on_retry(exc, attempt)
-            sleep(min(max_delay_seconds, base_delay_seconds * (2 ** (attempt - 1))))
+            sleep_fn(min(max_delay_seconds, base_delay_seconds * (2 ** (attempt - 1))))
     assert last_error is not None  # pragma: no cover - loop always returns/raises
     raise last_error
 

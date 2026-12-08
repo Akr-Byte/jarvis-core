@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.2
+
+- `retry_call` resolves its default sleeper (`time.sleep`) at call time
+  instead of binding the function object as a def-time default argument.
+  Behavior is unchanged in production; tests that patch `time.sleep`
+  now intercept backoff sleeps (previously they burned real delay —
+  e.g. a 14s test in ai-stack). Explicit `sleep=` injection unchanged.
+
 ## 0.23.1
 
 - Restore the `extra_markers` parameter of `scrub_secret_env` (caller-supplied
