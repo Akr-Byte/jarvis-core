@@ -5,6 +5,7 @@ import base64
 import hashlib
 import logging
 import socket
+import time
 
 import pytest
 
@@ -296,6 +297,23 @@ def test_retry_call_predicate_and_on_retry():
             sleep=lambda _: None,
         )
     assert seen == [("ValueError", 1), ("ValueError", 2)]
+
+
+def test_retry_call_default_sleep_resolves_time_sleep_at_call_time(monkeypatch):
+    # Regression guard: patching time.sleep must intercept backoff even
+    # when no explicit sleep= is passed (def-time binding made the mock
+    # ineffective and tests burned real delay).
+    delays: list[float] = []
+    monkeypatch.setattr(time, "sleep", delays.append)
+
+    def always_fail():
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError):
+        retry_call(
+            always_fail, max_attempts=3, base_delay_seconds=10.0, max_delay_seconds=15.0
+        )
+    assert delays == [10.0, 15.0]
 
 
 def test_retry_call_validation_and_cap():
