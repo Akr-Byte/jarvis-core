@@ -25,7 +25,7 @@ class SSEFrame:
     def _append_data(self, value: str) -> None:
         self._data_lines.append(value)
 
-    def _finalize(self) -> "SSEFrame":
+    def _finalize(self) -> SSEFrame:
         self.data = "\n".join(self._data_lines)
         self._data_lines = []
         return self
@@ -60,9 +60,8 @@ def iter_sse_frames(lines: Iterable[str | bytes]) -> Iterator[SSEFrame]:
             frame._append_data(value)
         elif field_name == "event":
             frame.event = value
-        elif field_name == "id":
-            if "\x00" not in value:
-                frame.id = value
+        elif field_name == "id" and "\x00" not in value:
+            frame.id = value
         # Unknown fields are ignored per the SSE specification.
     if pending:
         yield frame._finalize()

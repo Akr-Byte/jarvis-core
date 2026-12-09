@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Any, Callable, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from threading import RLock
+from typing import Any
 from uuid import uuid4
 
 from ._persistence import atomic_write_json
@@ -285,7 +286,7 @@ class TokenLedger:
         atomic_write_json(path, data, indent=2)
 
     @classmethod
-    def load(cls, path: str | os.PathLike[str]) -> "TokenLedger":
+    def load(cls, path: str | os.PathLike[str]) -> TokenLedger:
         """Load a persisted ledger state from a JSON file.
 
         The ledger is initialised with the saved budget, entries, and

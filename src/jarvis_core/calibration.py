@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from math import exp
 from pathlib import Path
 from time import time
-from typing import Any, Iterable
+from typing import Any
 
 from ._persistence import atomic_write_json
 

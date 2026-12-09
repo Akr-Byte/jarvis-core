@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from ._persistence import atomic_write_text
 from .redaction import SECRET_KEY_NAMES, redact_value
@@ -49,7 +50,7 @@ class TraceRecorder:
         )
 
     @classmethod
-    def read_jsonl(cls, path: str | Path) -> "TraceRecorder":
+    def read_jsonl(cls, path: str | Path) -> TraceRecorder:
         recorder = cls()
         for line in Path(path).read_text(encoding="utf-8").splitlines():
             item = json.loads(line)

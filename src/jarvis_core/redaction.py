@@ -180,7 +180,7 @@ class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             message = record.getMessage()
-        except Exception:
+        except Exception:  # noqa: BLE001 - a logging filter must never raise into the logging call
             message = str(record.msg)
         record.msg = redact_text(
             message, secrets=self._secrets, replacement=self._replacement
@@ -198,7 +198,7 @@ class RedactingFilter(logging.Filter):
                 record.exc_text = redact_text(
                     exc_text, secrets=self._secrets, replacement=self._replacement
                 )
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - a logging filter must never raise into the logging call
             pass
         return True
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import FrozenSet
 
 
 class Capability(str, Enum):
@@ -26,8 +25,8 @@ class ApprovalDecision(str, Enum):
 
 @dataclass(frozen=True)
 class CapabilityPolicy:
-    allowed: FrozenSet[Capability] = frozenset()
-    approval_required: FrozenSet[Capability] = frozenset()
+    allowed: frozenset[Capability] = frozenset()
+    approval_required: frozenset[Capability] = frozenset()
 
     def decide(self, capability: Capability) -> ApprovalDecision:
         if capability in self.approval_required:

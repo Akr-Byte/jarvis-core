@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, ClassVar
 
 from .http_headers import safe_request_id
 
@@ -80,7 +80,7 @@ class CorrelationMiddleware:
 class SecurityHeadersMiddleware:
     """Append defense-in-depth headers to every HTTP response."""
 
-    _HEADERS = {
+    _HEADERS: ClassVar[dict[bytes, bytes]] = {
         b"x-content-type-options": b"nosniff",
         b"x-frame-options": b"DENY",
         b"referrer-policy": b"no-referrer",

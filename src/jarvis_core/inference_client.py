@@ -16,9 +16,9 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
-from .http_keepalive import KeepAliveOpener, default_opener
+from .http_keepalive import default_opener
 
 DEFAULT_TIMEOUT_SECONDS = 120.0
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
@@ -90,7 +90,7 @@ class InferenceConfig:
         api_key_env: str = "INFERENCE_API_KEY",
         timeout_env: str = "INFERENCE_TIMEOUT_SECONDS",
         user_agent: str = "jarvis-agent-core",
-    ) -> "InferenceConfig":
+    ) -> InferenceConfig:
         """Load the canonical gateway configuration from environment variables."""
         base_url = os.getenv(base_url_env, "").strip()
         if not base_url:
@@ -163,7 +163,7 @@ class InferenceClient:
         return min(delay + jitter, max(0.0, self.config.retry_sleep_cap_seconds))
 
     @classmethod
-    def from_env(cls, **config_kwargs: Any) -> "InferenceClient":
+    def from_env(cls, **config_kwargs: Any) -> InferenceClient:
         """Create a client from the shared environment-variable contract."""
         return cls(InferenceConfig.from_env(**config_kwargs))
 

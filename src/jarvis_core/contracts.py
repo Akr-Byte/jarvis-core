@@ -9,9 +9,9 @@ backward-compatible helpers used by existing consumers.
 
 from __future__ import annotations
 
-from typing import Iterable, Mapping
+from collections.abc import Iterable, Mapping
 
-from .protocol import (  # noqa: F401
+from .protocol import (
     AGENT_PROTOCOL_VERSION,
     EVENT_SCHEMA_VERSION,
     INFERENCE_PROTOCOL_VERSION,

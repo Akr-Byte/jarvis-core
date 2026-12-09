@@ -532,7 +532,7 @@ def test_options_cannot_flip_the_stream_transport():
         client.complete(
             model="qwen3:1.7b",
             messages=[{"role": "user", "content": "hello"}],
-            **{"stream": True},
+            stream=True,
         )
 
 
@@ -543,7 +543,7 @@ def test_options_cannot_override_the_model():
     )
 
     with pytest.raises(TypeError):
-        client.embeddings(model="embed-1", inputs="hello", **{"model": "other"})
+        client.embeddings(model="embed-1", inputs="hello", **{"model": "other"})  # noqa: PLE1132, PIE804 - deliberate duplicate kwarg must raise TypeError
 
 
 def test_openai_error_envelope_triggers_queue_retry(monkeypatch):

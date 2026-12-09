@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Any
 
 from .artifacts import ArtifactStore
 from .tokens import estimate_tokens
@@ -238,7 +239,7 @@ class ContextItem:
     @classmethod
     def build(
         cls, kind: str, key: str, content: str, relevance: float = 0.0
-    ) -> "ContextItem":
+    ) -> ContextItem:
         compact = content.strip()
         return cls(
             kind=kind,

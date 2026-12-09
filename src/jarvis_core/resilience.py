@@ -103,7 +103,7 @@ class ProviderPool(Generic[T]):
                 health = self.health[self.name(provider)]
             try:
                 result = invoke(provider)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - per-provider isolation: record failure, try next provider
                 with self._lock:
                     health.record_failure()
                 errors.append(exc)

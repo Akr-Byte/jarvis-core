@@ -10,11 +10,11 @@ from jarvis_core.autonomous import (
     PermissionAction,
     PermissionRule,
     ProofKind,
+    VerificationRecord,
     can_transition,
     cron_matches,
     next_cron,
     permission_decision,
-    VerificationRecord,
     require_transition,
 )
 

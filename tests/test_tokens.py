@@ -66,7 +66,6 @@ def test_failed_record_refunds_its_reservation(monkeypatch):
 
 def test_provider_usage_zero_is_treated_as_absent_for_the_estimate_fallback():
     """All-zero provider usage must not bypass the estimate fallback (0.18.1)."""
-    ledger = TokenLedger()
     usage = TokenLedger.usage_from_provider(
         "agent",
         "model",
@@ -76,7 +75,6 @@ def test_provider_usage_zero_is_treated_as_absent_for_the_estimate_fallback():
 
 
 def test_provider_usage_negative_and_none_values_are_sanitized():
-    ledger = TokenLedger()
     usage = TokenLedger.usage_from_provider(
         "agent",
         "model",

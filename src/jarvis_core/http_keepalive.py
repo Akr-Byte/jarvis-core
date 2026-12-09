@@ -26,8 +26,6 @@ Design notes:
 
 from __future__ import annotations
 
-from typing import Any
-
 import http.client
 import select
 import socket
@@ -35,6 +33,7 @@ import ssl
 import threading
 from collections import deque
 from os import getenv
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -64,7 +63,7 @@ def _is_connection_dropped(connection: http.client.HTTPConnection) -> bool:
         # TLS layer needs more handshake data before it can peek; treat the
         # connection as alive and let the normal request path surface issues.
         return False
-    except Exception:
+    except Exception:  # noqa: BLE001 - any probe failure means the connection cannot be validated for reuse
         # A socket we cannot probe cannot be validated for reuse.
         return True
 
@@ -105,7 +104,7 @@ class _KeepAliveResponse:
             self._drained = True
         return line
 
-    def __enter__(self) -> "_KeepAliveResponse":
+    def __enter__(self) -> _KeepAliveResponse:  # noqa: PYI034 - typing.Self needs py311+; floor is py310
         return self
 
     def __exit__(self, *exc_info) -> None:

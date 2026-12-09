@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.23.4
+
+- Clear the full ruff ruleset across `src`, `tests`, and `scripts`
+  (95 findings → 0) and widen the CI lint gate from the critical subset
+  (`E9,F63,F7,F82`) to the full check. Mostly mechanical (import sorting,
+  collections.abc annotations, unused-import removal) with hand fixes:
+  `reliability` re-exports restored after an F401 auto-fix removal,
+  narrowed exception handling in `credentials.is_valid_key`, documented
+  isolation boundaries in redaction/keepalive/resilience/telemetry,
+  `TRY004` sites keep the published `ValueError` contract. No API or
+  behavior changes; all 272 public `__all__` names verified resolvable.
+
 ## 0.23.3
 
 - `InferenceClient.stream` deadline is now an **idle** deadline (reset on
