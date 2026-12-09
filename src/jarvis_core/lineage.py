@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 import hashlib
 import json
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass, field
+from typing import Any
 
 LINEAGE_SCHEMA_VERSION = 1
 
@@ -42,7 +43,7 @@ class AgentLineage:
     def root(self) -> str:
         return self.root_task_id or self.task_id
 
-    def child(self, task_id: str, role: str) -> "AgentLineage":
+    def child(self, task_id: str, role: str) -> AgentLineage:
         self.validate()
         child = AgentLineage(
             task_id=task_id,
@@ -101,10 +102,10 @@ class LineageProof:
         }
 
     @classmethod
-    def from_dict(cls, value: Mapping[str, Any]) -> "LineageProof":
+    def from_dict(cls, value: Mapping[str, Any]) -> LineageProof:
         lineage_value = value.get("lineage")
         if not isinstance(lineage_value, Mapping):
-            raise ValueError("lineage proof requires a lineage object")
+            raise ValueError("lineage proof requires a lineage object")  # noqa: TRY004 - public API: malformed payloads raise ValueError
         lineage = AgentLineage(**dict(lineage_value))
         return cls(
             lineage=lineage,

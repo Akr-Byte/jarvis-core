@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from .context import compact_messages
 from .quality import TaskAnalysis
 from .reliability import (
-    ContextItem,
     CompiledContext,
+    ContextItem,
     compile_context,
     escalation_policy,
 )
@@ -52,7 +53,7 @@ class RouteBudget:
     def permits(self, estimated_usd: float) -> bool:
         return self.used_usd + max(0.0, estimated_usd) <= self.monthly_usd
 
-    def after(self, actual_usd: float) -> "RouteBudget":
+    def after(self, actual_usd: float) -> RouteBudget:
         return RouteBudget(self.monthly_usd, self.used_usd + max(0.0, actual_usd))
 
 

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import builtins
+import uuid
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 from threading import RLock
 from time import time
 from typing import Any
-import uuid
 
 
 class TaskStatus(str, Enum):

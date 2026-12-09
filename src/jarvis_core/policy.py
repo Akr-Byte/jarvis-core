@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import IntEnum
 from pathlib import Path
-from typing import Iterable
 
 
 class InstructionLevel(IntEnum):
@@ -87,7 +87,7 @@ class AttachmentDescriptor:
     sha256: str = ""
 
     @staticmethod
-    def budget(descriptors: Iterable["AttachmentDescriptor"]) -> dict[str, int]:
+    def budget(descriptors: Iterable[AttachmentDescriptor]) -> dict[str, int]:
         items = list(descriptors)
         return {
             "files": len(items),

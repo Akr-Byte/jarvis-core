@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
-from pathlib import Path
 import shutil
-from typing import Sequence
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
 
 
 class SandboxError(RuntimeError):
@@ -47,7 +47,7 @@ class TaskSandboxPolicy:
     limits: TaskResourceLimits = TaskResourceLimits()
 
     @classmethod
-    def from_env(cls, prefix: str = "JARVIS_CLOUD_") -> "TaskSandboxPolicy":
+    def from_env(cls, prefix: str = "JARVIS_CLOUD_") -> TaskSandboxPolicy:
         network = os.getenv(f"{prefix}SANDBOX_NETWORK", "deny").casefold()
         policy = cls(
             image=os.getenv(f"{prefix}SANDBOX_IMAGE", "").strip(),

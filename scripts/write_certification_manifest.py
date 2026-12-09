@@ -17,7 +17,7 @@ manifest = {
     "workflow_run_id": os.getenv("GITHUB_RUN_ID", "unknown"),
     "workflow_run_attempt": os.getenv("GITHUB_RUN_ATTEMPT", "unknown"),
     "job_status": os.getenv("CI_JOB_STATUS", "unknown"),
-    "recorded_at_utc": datetime.now(timezone.utc).isoformat(),  # noqa: UP017
+    "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
     "deployment_gates": {
         "real_repository_benchmark": "pending_external_evidence",
         "prompt_injection_and_secret_canary": "pending_external_evidence",

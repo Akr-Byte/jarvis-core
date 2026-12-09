@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Iterable
+from typing import Any
 
 
 class Scope(str, Enum):
@@ -43,7 +44,7 @@ class TaskAnalysis:
         )
 
     @classmethod
-    def from_mapping(cls, value: dict[str, Any]) -> "TaskAnalysis":
+    def from_mapping(cls, value: dict[str, Any]) -> TaskAnalysis:
         roles = tuple(str(item) for item in value.get("suggested_roles", ())) or (
             "implementer",
         )

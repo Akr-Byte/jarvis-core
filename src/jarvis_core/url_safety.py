@@ -40,11 +40,7 @@ def validate_public_url(url: str, *, allow_private: bool = False) -> str:
         raise ValueError("URL host is not allowed")
     if allow_private:
         return url
-    if (
-        host_l == "localhost"
-        or host_l.endswith(".localhost")
-        or host_l.endswith(".local")
-    ):
+    if host_l == "localhost" or host_l.endswith((".localhost", ".local")):
         raise ValueError("URL host is not allowed")
     try:
         port = parsed.port

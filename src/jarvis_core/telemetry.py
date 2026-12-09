@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from time import perf_counter, time
-from typing import Any, Iterator
+from typing import Any
 
 from ._persistence import append_jsonl_line
 
@@ -64,7 +65,7 @@ class Telemetry:
             from opentelemetry import trace  # type: ignore
 
             self._otel_tracer = trace.get_tracer(service_name)
-        except Exception:
+        except Exception:  # noqa: BLE001 - telemetry is optional; never break the host app
             self._otel_tracer = None
 
     @contextmanager
@@ -93,7 +94,7 @@ class Telemetry:
             for key, value in record.attributes.items():
                 try:
                     native.set_attribute(key, value)
-                except Exception:
+                except Exception:  # noqa: BLE001, S110 - telemetry must never break the host app
                     pass
         try:
             yield record
@@ -103,7 +104,7 @@ class Telemetry:
             if native is not None:
                 try:
                     native.record_exception(exc)
-                except Exception:
+                except Exception:  # noqa: BLE001, S110 - telemetry must never mask the original error
                     pass
             raise
         finally:
@@ -179,7 +180,7 @@ def configure_otel(
             BatchSpanProcessor(OTLPSpanExporter(endpoint=target))
         )
         trace.set_tracer_provider(provider)
-    except Exception:
+    except Exception:  # noqa: BLE001 - OTel setup is optional; report unconfigured instead of raising
         _OTEL_CONFIGURED = False
         return False
     _OTEL_CONFIGURED = True

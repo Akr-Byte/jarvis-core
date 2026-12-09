@@ -24,11 +24,10 @@ from jarvis_core import (
     redact_log_event,
     retry_async,
     retry_call,
+    url_safety,
     validate_public_url,
     verify_password,
 )
-from jarvis_core import url_safety
-
 
 # --- passwords -------------------------------------------------------------------
 
@@ -245,7 +244,7 @@ def test_asgi_middlewares_pass_through_non_http():
     for middleware in (CorrelationMiddleware, SecurityHeadersMiddleware):
         sent = []
 
-        async def _send(message):
+        async def _send(message, sent=sent):
             sent.append(message)
 
         async def _receive():

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta, timezone
-from enum import Enum
 import hashlib
 import json
 import secrets
-from typing import Any, Iterable, Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta, timezone
+from enum import Enum
+from typing import Any
 
 
 class ExecutionState(str, Enum):
@@ -102,7 +103,7 @@ class LeaseToken:
     @classmethod
     def issue(
         cls, task_id: str, worker_id: str, attempt: int, lease_seconds: int
-    ) -> "LeaseToken":
+    ) -> LeaseToken:
         return cls(
             task_id=task_id,
             worker_id=worker_id,
@@ -145,7 +146,7 @@ class ProofRecord:
         status: str,
         detail: str = "",
         **metadata: Any,
-    ) -> "ProofRecord":
+    ) -> ProofRecord:
         payload = json.dumps(metadata, sort_keys=True, default=str)
         digest = hashlib.sha256(
             f"{kind.value}|{subject}|{status}|{detail}|{payload}".encode()
@@ -232,7 +233,7 @@ class VerificationRecord:
         _require_digest(self.output_digest, "verification output_digest")
 
     @classmethod
-    def from_dict(cls, value: Mapping[str, Any]) -> "VerificationRecord":
+    def from_dict(cls, value: Mapping[str, Any]) -> VerificationRecord:
         record = cls(
             command=str(value.get("command") or ""),
             status=str(value.get("status") or ""),
@@ -318,15 +319,15 @@ class ExecutionProof:
         task_id: str | None = None,
         lease_id: str | None = None,
         require_verified: bool = True,
-    ) -> "ExecutionProof":
+    ) -> ExecutionProof:
         if not isinstance(value, Mapping):
-            raise ValueError("execution proof must be an object")
+            raise ValueError("execution proof must be an object")  # noqa: TRY004 - public API: malformed payloads raise ValueError
         raw_verifications = value.get("verifications")
         if not isinstance(raw_verifications, list):
-            raise ValueError("proof verifications must be a list")
+            raise ValueError("proof verifications must be a list")  # noqa: TRY004 - public API: malformed payloads raise ValueError
         raw_artifacts = value.get("artifact_hashes", {})
         if not isinstance(raw_artifacts, Mapping):
-            raise ValueError("proof artifact_hashes must be an object")
+            raise ValueError("proof artifact_hashes must be an object")  # noqa: TRY004 - public API: malformed payloads raise ValueError
         proof = cls(
             schema_version=int(value.get("schema_version", 0)),
             task_id=str(value.get("task_id") or ""),

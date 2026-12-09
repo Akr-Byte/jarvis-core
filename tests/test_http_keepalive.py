@@ -8,9 +8,7 @@ from __future__ import annotations
 
 import http.client
 import threading
-from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.error import HTTPError
 from urllib.request import Request
 
 import pytest

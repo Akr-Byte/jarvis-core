@@ -12,9 +12,10 @@ Design goals:
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from enum import Enum
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 from .providers import normalize_usage
 
@@ -63,7 +64,7 @@ class ProtocolRange:
     def supports(self, version: int) -> bool:
         return self.minimum <= version <= self.maximum
 
-    def overlaps(self, other: "ProtocolRange") -> bool:
+    def overlaps(self, other: ProtocolRange) -> bool:
         return max(self.minimum, other.minimum) <= min(self.maximum, other.maximum)
 
 
@@ -150,7 +151,7 @@ class Usage:
         return payload
 
     @classmethod
-    def from_mapping(cls, value: Mapping[str, Any] | None) -> "Usage | None":
+    def from_mapping(cls, value: Mapping[str, Any] | None) -> Usage | None:
         if not isinstance(value, Mapping):
             return None
         # Delegate tolerant parsing (nested cached/reasoning counters,
@@ -297,9 +298,9 @@ __all__ = [
     "ERR_MODEL_NOT_AVAILABLE",
     "ERR_NOT_FOUND",
     "ERR_PROVIDER_ERROR",
-    "ERR_QUOTA_EXCEEDED",
     "ERR_QUEUE_FULL",
     "ERR_QUEUE_TIMEOUT",
+    "ERR_QUOTA_EXCEEDED",
     "ERR_RATE_LIMITED",
     "ERR_UNAUTHORIZED",
     "EVENT_SCHEMA_VERSION",

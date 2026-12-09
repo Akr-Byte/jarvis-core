@@ -56,7 +56,7 @@ class FernetCipher:
     def is_valid_key(key: str | bytes) -> bool:
         try:
             FernetCipher(key)
-        except Exception:
+        except (ValueError, TypeError, AttributeError, ImportError):
             return False
         return True
 

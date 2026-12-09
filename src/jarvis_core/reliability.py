@@ -9,13 +9,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
 from ._persistence import atomic_write_json
-from .context import CompiledContext, ContextItem, compile_context
+from .context import (  # noqa: F401 - re-exported for jarvis_core / efficiency consumers
+    CompiledContext,
+    ContextItem,
+    compile_context,
+)
 
 
 class FailureClass(str, Enum):
@@ -49,7 +54,7 @@ class FailureSignature:
         tool: str | None = None,
         model: str | None = None,
         attempts: int = 1,
-    ) -> "FailureSignature":
+    ) -> FailureSignature:
         lowered = text.casefold()
         if "syntaxerror" in lowered or "parse error" in lowered:
             kind = FailureClass.SYNTAX
