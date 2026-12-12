@@ -1,4 +1,4 @@
-"""Provider-neutral interfaces shared by Forge and adapter services.
+"""Provider-neutral interfaces shared by coordinating services and adapters.
 
 Opt-in submodule (see ``jarvis_core.domain`` docstring); not imported by
 ``jarvis_core/__init__`` eagerly.
@@ -9,23 +9,19 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import Any, Protocol
 
 from jarvis_core.domain import (
     AdapterKind,
-    ForgeScope,
     InboundEvent,
     InboundMessage,
     KnowledgeDocument,
     KnowledgeProviderKind,
+    Scope,
     ToolDescriptor,
     ToolEffect,
     WorkflowKey,
 )
-
-if TYPE_CHECKING:
-    from jarvis_core.forge_client import ForgeClient
-
 
 EventEmitter = Callable[[InboundEvent], Awaitable[None]]
 
@@ -35,8 +31,8 @@ class AdapterContext:
     """Everything an adapter needs to operate inside one connection/bot scope."""
 
     organization_id: str
-    scope: ForgeScope
-    client: ForgeClient
+    scope: Scope
+    client: Any
     event_emitter: EventEmitter
     bot_id: str | None = None
     connection_id: str | None = None
@@ -92,7 +88,7 @@ class MessageProvider(Protocol):
 
 
 class ToolProvider(Protocol):
-    """Optional adapter capability exposing tools to Forge.
+    """Optional adapter capability exposing tools to the coordinating service.
 
     Implementations that do not support tools must raise
     :class:`jarvis_core.exceptions.AdapterCapabilityError` from both methods.
@@ -110,12 +106,12 @@ class ToolProvider(Protocol):
 
 @dataclass
 class ToolContext:
-    """ForgeScope and services made available to a tool invocation."""
+    """Scope and services made available to a tool invocation."""
 
-    scope: ForgeScope
+    scope: Scope
     config: dict[str, Any] = field(default_factory=dict)
     task: dict[str, Any] = field(default_factory=dict)
-    client: ForgeClient | None = None
+    client: Any = None
 
 
 class Tool(Protocol):
@@ -152,14 +148,14 @@ class WorkflowContext:
     that this package does not depend on their concrete implementations.
     """
 
-    scope: ForgeScope
+    scope: Scope
     task: dict[str, Any]
     config: dict[str, Any]
     gateway: Any
     memory_adapter: Any
     tool_registry: Any
     knowledge_registry: Any
-    forge_client: ForgeClient | None = None
+    service_client: Any = None
     logger: logging.Logger = field(default_factory=lambda: logging.getLogger(__name__))
 
 

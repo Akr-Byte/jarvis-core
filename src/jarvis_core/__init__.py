@@ -283,6 +283,7 @@ __all__ = [
     "TRACEPARENT_HEADER",
     "Adapter",
     "AdapterCapabilityError",
+    "AdapterCapabilityRegistry",
     "AdapterContext",
     "AdapterDescriptor",
     "AdapterEntry",
@@ -328,6 +329,7 @@ __all__ = [
     "ConnectionStatus",
     "ContextItem",
     "Conversation",
+    "CoreError",
     "CorrelationMiddleware",
     "DomainModel",
     "ErrorEnvelope",
@@ -354,12 +356,6 @@ __all__ = [
     "FailureSignature",
     "FernetCipher",
     "FileArtifactStore",
-    "ForgeCapabilityRegistry",
-    "ForgeClient",
-    "ForgeCoreError",
-    "ForgeScope",
-    "ForgeTaskStatus",
-    "ForgeToolPermission",
     "IdempotencyLedger",
     "ImpactGraph",
     "ImpactNode",
@@ -501,6 +497,7 @@ __all__ = [
     "WorkflowKey",
     "WorkflowNotFoundError",
     "WorkflowRegistry",
+    "WorkflowTaskStatus",
     "Workspace",
     "adapter_registry",
     "adaptive_plan",
@@ -649,15 +646,17 @@ from .protocol import (
     Usage as ProtocolUsage,
 )
 
-# --- Forge contracts (opt-in, lazy) -------------------------------------
-# The forge-family contracts (domain/interfaces/registries/policy_scope/
-# exceptions/forge_client and the task-status skeleton subclasses) require
+# --- Service contracts (opt-in, lazy) ---------------------------------
+# The service contracts (domain/interfaces/registries/policy_scope/
+# exceptions and the task-status skeleton subclasses) require
 # pydantic/httpx and are NOT imported eagerly above, keeping
 # ``import jarvis_core`` dependency-free. They load on first attribute
-# access (PEP 562). ``ForgeTaskStatus`` aliases ``jarvis_core.domain``
+# access (PEP 562). ``WorkflowTaskStatus`` aliases ``jarvis_core.domain``
 # .``TaskStatus`` (the service-end lifecycle); top-level ``TaskStatus``
-# remains the teams lifecycle from ``.teams``.
-_FORGE_LAZY: dict[str, str] = {
+# remains the teams lifecycle from ``.teams``. ``Scope``/
+# ``ToolPermission`` are intentionally not re-exported top-level here:
+# those names already mean other things in core (``.quality``/``.policy``).
+_SERVICE_LAZY: dict[str, str] = {
     "Adapter": "interfaces",
     "AdapterCapabilityError": "exceptions",
     "AdapterContext": "interfaces",
@@ -680,12 +679,9 @@ _FORGE_LAZY: dict[str, str] = {
     "EventType": "domain",
     "Execution": "domain",
     "ExecutionStatus": "domain",
-    "ForgeCapabilityRegistry": "registries",
-    "ForgeClient": "forge_client",
-    "ForgeCoreError": "exceptions",
-    "ForgeScope": "domain",
-    "ForgeTaskStatus": "domain",
-    "ForgeToolPermission": "policy_scope",
+    "AdapterCapabilityRegistry": "registries",
+    "CoreError": "exceptions",
+    "WorkflowTaskStatus": "domain",
     "InboundEvent": "domain",
     "InboundMessage": "domain",
     "KnowledgeBase": "domain",
@@ -747,13 +743,13 @@ _FORGE_LAZY: dict[str, str] = {
 
 
 def __getattr__(name: str) -> object:
-    module_name = _FORGE_LAZY.get(name)
+    module_name = _SERVICE_LAZY.get(name)
     if module_name is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     import importlib
 
     module = importlib.import_module(f".{module_name}", __name__)
-    if name == "ForgeTaskStatus":
+    if name == "WorkflowTaskStatus":
         value = module.TaskStatus
     else:
         value = getattr(module, name)

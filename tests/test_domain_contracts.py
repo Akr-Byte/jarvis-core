@@ -1,14 +1,14 @@
 from jarvis_core.domain import (
     AdapterKind,
     EventType,
-    ForgeScope,
     InboundEvent,
     InboundMessage,
+    Scope,
 )
 
 
 def test_scope_key_is_stable_and_scope_specific() -> None:
-    scope = ForgeScope(
+    scope = Scope(
         organization_id="org-1",
         workspace_id="ws-1",
         bot_id="bot-1",
@@ -21,13 +21,11 @@ def test_scope_key_is_stable_and_scope_specific() -> None:
     assert scope.memory_namespace() == f"mem:{scope.key()}"
     assert other.key() != scope.key()
     assert other.memory_namespace() != scope.memory_namespace()
-    assert ForgeScope(organization_id="org-1").key() == "org-1:-:-:-:-"
+    assert Scope(organization_id="org-1").key() == "org-1:-:-:-:-"
 
 
 def test_inbound_message_converts_to_inbound_event() -> None:
-    scope = ForgeScope(
-        organization_id="org-1", bot_id="bot-1", conversation_id="conv-1"
-    )
+    scope = Scope(organization_id="org-1", bot_id="bot-1", conversation_id="conv-1")
     message = InboundMessage(
         adapter_type="slack",
         bot_id="bot-1",

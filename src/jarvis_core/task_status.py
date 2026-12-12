@@ -10,14 +10,14 @@ each concrete enum named ``TaskStatus`` in its owning module:
 - Service/workflow end: ``jarvis_core.domain.TaskStatus``
   (RECEIVED / VALIDATING / QUEUED / PLANNING / AWAITING_APPROVAL /
   EXECUTING / TESTING / REVIEWING / PUBLISHING / COMPLETED / ...),
-  the persisted git-workflow lifecycle executed by the Forge service.
-  (Also reachable top-level as ``jarvis_core.ForgeTaskStatus`` alias.)
+  the persisted workflow lifecycle executed by a coordinating service.
+  (Also reachable top-level as ``jarvis_core.WorkflowTaskStatus`` alias.)
 
 The skeleton itself declares **no members** (Python forbids extending an
 Enum that has members) and carries only the shared behaviour: each service
 assigns ``TERMINAL`` (member *names* ending its lifecycle) after its class
 definition, and ``is_terminal`` does the rest. Value strings stay
-per-service (teams are lowercase, Forge is uppercase/persisted) because
+per-service (teams are lowercase, service workflows are uppercase/persisted) because
 they are wire/storage contracts of the owning service — unifying the
 values would be a breaking change for both, while the skeleton unifies
 the *shape*.

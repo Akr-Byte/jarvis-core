@@ -1,8 +1,8 @@
-"""String-keyed registries shared by Forge and adapter services.
+"""String-keyed registries shared by coordinating services and adapters.
 
 Opt-in submodule (see ``jarvis_core.domain`` docstring); not imported by
 ``jarvis_core/__init__`` eagerly. The adapter-capability registry is
-``ForgeCapabilityRegistry`` (distinct from ``jarvis_core.CapabilityRegistry``,
+``AdapterCapabilityRegistry`` (distinct from ``jarvis_core.CapabilityRegistry``,
 the model-profile registry).
 """
 
@@ -15,7 +15,7 @@ from jarvis_core.domain import KnowledgeProviderKind, WorkflowKey
 from jarvis_core.exceptions import (
     AdapterNotFoundError,
     ConfigurationError,
-    ForgeCoreError,
+    CoreError,
     KnowledgeError,
     ToolNotFoundError,
     WorkflowNotFoundError,
@@ -28,7 +28,7 @@ T = TypeVar("T")
 class Registry(Generic[T]):
     """A duplicate-safe, string-keyed collection of factories or objects."""
 
-    def __init__(self, *, missing_error: type[ForgeCoreError], label: str) -> None:
+    def __init__(self, *, missing_error: type[CoreError], label: str) -> None:
         self._items: dict[str, T] = {}
         self._missing_error = missing_error
         self._label = label
@@ -76,7 +76,7 @@ class AdapterRegistry(Registry[AdapterEntry]):
 adapter_registry = AdapterRegistry()
 
 
-class ForgeCapabilityRegistry(Registry[set[str]]):
+class AdapterCapabilityRegistry(Registry[set[str]]):
     def __init__(self) -> None:
         super().__init__(missing_error=ConfigurationError, label="capabilities")
 
@@ -94,7 +94,7 @@ class ForgeCapabilityRegistry(Registry[set[str]]):
         return capability in self.get(adapter_type)
 
 
-capability_registry = ForgeCapabilityRegistry()
+capability_registry = AdapterCapabilityRegistry()
 
 KnowledgeEntry = KnowledgeProvider | Callable[..., KnowledgeProvider]
 

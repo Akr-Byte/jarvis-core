@@ -1,9 +1,9 @@
 import pytest
 
-from jarvis_core.domain import AutonomyMode, ForgeScope, ToolEffect
-from jarvis_core.policy_scope import ForgeToolPermission, ScopePolicy, evaluate_action
+from jarvis_core.domain import AutonomyMode, Scope, ToolEffect
+from jarvis_core.policy_scope import ScopePolicy, ToolPermission, evaluate_action
 
-SCOPE = ForgeScope(organization_id="org-1", bot_id="bot-1", conversation_id="conv-1")
+SCOPE = Scope(organization_id="org-1", bot_id="bot-1", conversation_id="conv-1")
 
 
 def test_observe_denies_mutations_and_publication() -> None:
@@ -22,7 +22,7 @@ def test_observe_denies_mutations_and_publication() -> None:
 
 
 def test_suggest_allows_reads_only_and_never_publishes() -> None:
-    policy = ScopePolicy(tool_permissions={"publish_tool": ForgeToolPermission.ALLOW})
+    policy = ScopePolicy(tool_permissions={"publish_tool": ToolPermission.ALLOW})
     read = evaluate_action("tool.read", SCOPE, autonomy_mode=AutonomyMode.SUGGEST)
     write = evaluate_action(
         "tool.write", SCOPE, autonomy_mode=AutonomyMode.SUGGEST, effect=ToolEffect.WRITE
@@ -71,9 +71,9 @@ def test_assisted_requires_approval_for_external_and_destructive() -> None:
 def test_explicit_tool_permissions_override_approval() -> None:
     policy = ScopePolicy(
         tool_permissions={
-            "comment": ForgeToolPermission.ALLOW,
-            "delete": ForgeToolPermission.ALLOW,
-            "draft": ForgeToolPermission.REQUIRE_APPROVAL,
+            "comment": ToolPermission.ALLOW,
+            "delete": ToolPermission.ALLOW,
+            "draft": ToolPermission.REQUIRE_APPROVAL,
         }
     )
     external = evaluate_action(
@@ -119,7 +119,7 @@ def test_autonomous_defaults_and_denies() -> None:
         effect=ToolEffect.EXTERNAL,
     )
     policy = ScopePolicy(
-        tool_permissions={"delete": ForgeToolPermission.ALLOW},
+        tool_permissions={"delete": ToolPermission.ALLOW},
         denied_tools={"delete"},
         denied_adapters={"blocked"},
     )

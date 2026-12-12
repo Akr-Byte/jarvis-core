@@ -1,14 +1,15 @@
-"""Forge domain enums and models (formerly the ``forge_core`` package).
+"""Domain enums and models for multi-tenant task services.
 
 Flat in jarvis_core by design: these are the shared contracts for the
-Forge service family (git-workflow tasks, platform connections, bots,
+These are the contracts a coordinating service and its external
+adapter processes share (workflow tasks, platform connections, bots,
 conversations, knowledge). Opt-in submodule — importing it requires
 ``pydantic`` and Python >= 3.11 (``StrEnum``/``datetime.UTC`` shims below
 keep 3.10 imports working where feasible), and it is intentionally not
 imported by ``jarvis_core/__init__`` eagerly so the core package stays
-dependency-free for other consumers. The forge workflow task enum is
+dependency-free for other consumers. The workflow task enum is
 ``TaskStatus`` (distinct from ``jarvis_core.TaskStatus``, the teams
-lifecycle), and the tenant-isolation model is ``ForgeScope`` (distinct
+lifecycle), and the tenant-isolation model is ``Scope`` (distinct
 from ``jarvis_core.Scope``, the file-scope enum).
 """
 
@@ -361,7 +362,7 @@ class Approval(DomainModel):
     resolved_at: datetime | None = None
 
 
-class ForgeScope(DomainModel):
+class Scope(DomainModel):
     """Isolation boundary carried by every non-SCM interaction."""
 
     organization_id: str
@@ -411,8 +412,8 @@ class Bot(DomainModel):
 
     def scope(
         self, *, conversation_id: str | None = None, principal_id: str | None = None
-    ) -> ForgeScope:
-        return ForgeScope(
+    ) -> Scope:
+        return Scope(
             organization_id=self.organization_id,
             workspace_id=self.workspace_id,
             bot_id=self.id,
@@ -427,7 +428,7 @@ class InboundEvent(DomainModel):
     adapter_kind: AdapterKind = AdapterKind.CUSTOM
     connection_id: str | None = None
     bot_id: str | None = None
-    scope: ForgeScope
+    scope: Scope
     event_type: str
     external_event_id: str
     principal_id: str | None = None
@@ -439,7 +440,7 @@ class InboundMessage(DomainModel):
     id: str = Field(default_factory=lambda: new_id("inmsg"))
     adapter_type: str
     bot_id: str | None = None
-    scope: ForgeScope
+    scope: Scope
     external_message_id: str
     external_conversation_id: str
     principal_id: str
@@ -487,8 +488,8 @@ class Conversation(DomainModel):
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 
-    def scope(self) -> ForgeScope:
-        return ForgeScope(
+    def scope(self) -> Scope:
+        return Scope(
             organization_id=self.organization_id,
             workspace_id=self.workspace_id,
             bot_id=self.bot_id,
@@ -500,7 +501,7 @@ class Conversation(DomainModel):
 class MemoryEntry(DomainModel):
     id: str = Field(default_factory=lambda: new_id("mem"))
     organization_id: str
-    scope: ForgeScope
+    scope: Scope
     kind: str = "note"
     content: str
     metadata: dict[str, Any] = Field(default_factory=dict)
@@ -554,7 +555,7 @@ class KnowledgeBase(DomainModel):
 
 
 class ScopedPrincipal(DomainModel):
-    scope: ForgeScope
+    scope: Scope
     actor_type: str
     actor_id: str
     role: str

@@ -2,7 +2,7 @@
 
 Opt-in submodule (see ``jarvis_core.domain`` docstring); not imported by
 ``jarvis_core/__init__`` eagerly. The tool-permission enum is
-``ForgeToolPermission`` (distinct from ``jarvis_core.ToolPermission``,
+``ToolPermission`` (distinct from ``jarvis_core.ToolPermission``,
 the MCP permission dataclass).
 """
 
@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from jarvis_core.domain import AutonomyMode, ForgeScope, StrEnum, ToolEffect
+from jarvis_core.domain import AutonomyMode, Scope, StrEnum, ToolEffect
 
 
-class ForgeToolPermission(StrEnum):
+class ToolPermission(StrEnum):
     """Explicit permission recorded for an individual tool."""
 
     ALLOW = "allow"
@@ -30,7 +30,7 @@ class ScopePolicy:
     stops on non-read actions.
     """
 
-    tool_permissions: dict[str, ForgeToolPermission] = field(default_factory=dict)
+    tool_permissions: dict[str, ToolPermission] = field(default_factory=dict)
     allowed_tools: set[str] = field(default_factory=set)
     denied_tools: set[str] = field(default_factory=set)
     allowed_adapters: set[str] = field(default_factory=set)
@@ -51,7 +51,7 @@ def _publication(action: str) -> bool:
 
 def evaluate_action(
     action: str,
-    scope: ForgeScope,
+    scope: Scope,
     *,
     autonomy_mode: AutonomyMode,
     effect: ToolEffect = ToolEffect.READ,
@@ -69,14 +69,14 @@ def evaluate_action(
     effective = policy or ScopePolicy()
     explicit = effective.tool_permissions.get(tool) if tool else None
     explicitly_allowed = (
-        explicit is ForgeToolPermission.ALLOW
+        explicit is ToolPermission.ALLOW
         or (tool is not None and tool in effective.allowed_tools)
         or (adapter_type is not None and adapter_type in effective.allowed_adapters)
     )
 
     if tool is not None and tool in effective.denied_tools:
         return PolicyDecision(False, False, f"tool '{tool}' is explicitly denied")
-    if explicit is ForgeToolPermission.DENY:
+    if explicit is ToolPermission.DENY:
         return PolicyDecision(False, False, f"tool '{tool}' is explicitly denied")
     if adapter_type is not None and adapter_type in effective.denied_adapters:
         return PolicyDecision(
@@ -100,7 +100,7 @@ def evaluate_action(
         if _publication(action):
             return PolicyDecision(False, False, "suggest mode never publishes")
 
-    if explicit is ForgeToolPermission.REQUIRE_APPROVAL:
+    if explicit is ToolPermission.REQUIRE_APPROVAL:
         return PolicyDecision(True, True, f"tool '{tool}' requires approval by policy")
 
     if effect is ToolEffect.DESTRUCTIVE:

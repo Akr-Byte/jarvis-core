@@ -12,8 +12,8 @@ from jarvis_core.exceptions import (
     WorkflowNotFoundError,
 )
 from jarvis_core.registries import (
+    AdapterCapabilityRegistry,
     AdapterRegistry,
-    ForgeCapabilityRegistry,
     KnowledgeRegistry,
     ToolRegistry,
     WorkflowRegistry,
@@ -53,7 +53,7 @@ class DummyKnowledge:
             DummyKnowledge(),
             KnowledgeError,
         ),
-        (ForgeCapabilityRegistry, "scm", {"webhooks"}, ConfigurationError),
+        (AdapterCapabilityRegistry, "scm", {"webhooks"}, ConfigurationError),
     ],
 )
 def test_registry_lifecycle(
@@ -102,7 +102,7 @@ def test_registries_resolve_factories() -> None:
 
 
 def test_capability_registry_add_and_has() -> None:
-    capabilities = ForgeCapabilityRegistry()
+    capabilities = AdapterCapabilityRegistry()
     capabilities.add("slack", "messaging")
     capabilities.add("slack", "tools")
 
