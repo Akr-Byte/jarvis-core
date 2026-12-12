@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.24.0
+
+- Absorb the former `forge_core` contracts as flat, opt-in submodules of
+  `jarvis_core`: `domain` (Forge enums/models; the forge service-end
+  `TaskStatus` subclass lives here), `interfaces`, `registries`,
+  `policy_scope`, `exceptions`, and `forge_client`. New top-level lazy
+  exports (PEP 562, so `import jarvis_core` stays dependency-free):
+  all forge contract names plus `ForgeTaskStatus` (alias of
+  `domain.TaskStatus`), `ForgeScope`, `ForgeCapabilityRegistry`, and
+  `ForgeToolPermission` for the four names that already exist in core
+  with different meanings (`TaskStatus` in `teams`, `Scope` in
+  `quality`, `CapabilityRegistry` in `capabilities`, `ToolPermission`
+  in `policy`).
+- New stdlib-only skeleton `jarvis_core.task_status.TaskStatus`: one
+  shared task-lifecycle base that services subclass with their own
+  member values (`teams.TaskStatus` at the receiver end,
+  `domain.TaskStatus` at the service end), with per-service terminal
+  sets via a post-class `TERMINAL` assignment and `is_terminal`.
+  `teams.TaskStatus` values and public API are unchanged.
+- The forge submodule requires `pydantic`/`httpx` and is never imported
+  eagerly; runtime dependencies of the package remain empty. Test-only
+  deps (pydantic, httpx, pytest-asyncio) added to requirements-dev.
+  Moved forge_core tests now live in `tests/test_forge_*.py`.
+
 ## 0.23.4
 
 - Clear the full ruff ruleset across `src`, `tests`, and `scripts`

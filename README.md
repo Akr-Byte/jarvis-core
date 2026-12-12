@@ -56,7 +56,13 @@ Core centralizes the parts of an agent runtime that should be shared rather than
 
 ## Install
 
-Python 3.10+ is required. The current release is **0.23.4**, which adds shared service
+Python 3.10+ is required. The current release is **0.24.0**, which adds the
+Forge contract family as opt-in flat submodules (`jarvis_core.domain`,
+`interfaces`, `registries`, `policy_scope`, `exceptions`, `forge_client`;
+lazily exported top-level, e.g. `ForgeTaskStatus`, `ForgeScope`,
+`ForgeClient`) plus the single stdlib-only `jarvis_core.task_status.TaskStatus`
+skeleton that both `teams.TaskStatus` (receiver end) and `domain.TaskStatus`
+(service end) subclass with their own values — and the shared service
 primitives for environment parsing (including credential scrubbing for subprocess
 environments), API keys, password hashing (with legacy-format verification), SSRF-safe
 public URL validation, redaction (including log filters/processors), OpenAI-compatible error
@@ -67,7 +73,7 @@ and SearXNG result parsing — while keeping every 0.21.0 API intact. Sibling se
 one implementation instead of duplicating them.
 
 ```bash
-python -m pip install "jarvis-agent-core==0.23.4"
+python -m pip install "jarvis-agent-core==0.24.0"
 ```
 
 For development:
