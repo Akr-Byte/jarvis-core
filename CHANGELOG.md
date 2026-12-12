@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.24.0
+
+- Absorb the vendored downstream service contracts as flat, opt-in
+  submodules of `jarvis_core`: `domain` (service enums/models; the
+  service-end `TaskStatus` subclass lives here), `interfaces`,
+  `registries`, `policy_scope`, and `exceptions`. New top-level lazy
+  exports (PEP 562, so `import jarvis_core` stays dependency-free):
+  all contract names plus `WorkflowTaskStatus` (alias of
+  `domain.TaskStatus`) and `AdapterCapabilityRegistry` for the two
+  exported names that already exist in core with different meanings
+  (`TaskStatus` in `teams`, `CapabilityRegistry` in `capabilities`).
+  The tenant-isolation `Scope` and policy `ToolPermission` remain
+  module-qualified (`jarvis_core.domain.Scope`,
+  `jarvis_core.policy_scope.ToolPermission`) because those names
+  already mean other things in core (`quality.Scope`,
+  `policy.ToolPermission`).
+- New stdlib-only skeleton `jarvis_core.task_status.TaskStatus`: one
+  shared task-lifecycle base that services subclass with their own
+  member values (`teams.TaskStatus` at the receiver end,
+  `domain.TaskStatus` at the service end), with per-service terminal
+  sets via a post-class `TERMINAL` assignment and `is_terminal`.
+  `teams.TaskStatus` values and public API are unchanged.
+- The service-contract submodules require `pydantic` and are never
+  imported eagerly; runtime dependencies of the package remain empty.
+  Test-only deps (pydantic, httpx, pytest-asyncio) added to
+  requirements-dev. Moved contract tests now live in
+  `tests/test_domain_contracts.py`, `tests/test_policy_scope.py`,
+  `tests/test_registries.py`, and `tests/test_task_status_skeleton.py`.
+
 ## 0.23.4
 
 - Clear the full ruff ruleset across `src`, `tests`, and `scripts`

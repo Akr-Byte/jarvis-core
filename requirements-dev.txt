@@ -1,4 +1,10 @@
 mypy==2.3.0
 pytest==9.1.1
+pytest-asyncio
 pytest-cov==7.1.0
 ruff==0.16.0
+# Test-only dependencies for the opt-in service contracts submodules
+# (jarvis_core.domain etc.); jarvis-agent-core itself stays
+# dependency-free at runtime.
+pydantic
+httpx

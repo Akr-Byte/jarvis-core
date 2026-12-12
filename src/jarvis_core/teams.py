@@ -5,13 +5,16 @@ from __future__ import annotations
 import builtins
 import uuid
 from dataclasses import asdict, dataclass, field
-from enum import Enum
 from threading import RLock
 from time import time
 from typing import Any
 
+from .task_status import TaskStatus as _TaskStatusSkeleton
 
-class TaskStatus(str, Enum):
+
+class TaskStatus(_TaskStatusSkeleton):
+    """Team-board lifecycle (receiver end) over the shared skeleton."""
+
     PENDING = "pending"
     READY = "ready"
     RUNNING = "running"
@@ -19,6 +22,11 @@ class TaskStatus(str, Enum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
+
+
+# Terminal member names for the shared skeleton (assigned post-creation;
+# see jarvis_core.task_status).
+TaskStatus.TERMINAL = frozenset({"COMPLETED", "FAILED", "CANCELLED"})  # type: ignore[attr-defined]
 
 
 @dataclass
