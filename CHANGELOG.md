@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.0
+
+- Add `InferenceClient.model_roles()` for `GET /v1/model-roles` (configured
+  smaller/coding/remote roles, workloads, routing policies).
+- Add `InferenceClient.resolve_routing()` for `POST /v1/routing/resolve`
+  (resolve role/workload/policy to a routing decision without execution).
+
 ## 0.24.0
 
 - Absorb the vendored downstream service contracts as flat, opt-in

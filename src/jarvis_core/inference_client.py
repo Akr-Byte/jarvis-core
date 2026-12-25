@@ -184,6 +184,41 @@ class InferenceClient:
             )
         return payload
 
+    def model_roles(self) -> dict[str, Any]:
+        """Return configured model roles/workloads/policies (no secrets)."""
+        payload = self._request("GET", "model-roles")
+        if not isinstance(payload, dict):
+            raise InferenceClientError(
+                "Inference /model-roles response is not an object"
+            )
+        return payload
+
+    def resolve_routing(
+        self,
+        *,
+        model: str | None = None,
+        model_role: str | None = None,
+        workload: str | None = None,
+        routing_policy: str | None = None,
+        timeout: float | None = None,
+    ) -> dict[str, Any]:
+        """Resolve role/workload/policy to a gateway routing decision (no execution)."""
+        body: dict[str, Any] = {}
+        if model is not None:
+            body["model"] = model
+        if model_role is not None:
+            body["model_role"] = model_role
+        if workload is not None:
+            body["workload"] = workload
+        if routing_policy is not None:
+            body["routing_policy"] = routing_policy
+        payload = self._request("POST", "routing/resolve", body, timeout=timeout)
+        if not isinstance(payload, dict):
+            raise InferenceClientError(
+                "Inference /routing/resolve response is not an object"
+            )
+        return payload
+
     def complete(
         self,
         *,

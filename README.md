@@ -56,7 +56,7 @@ Core centralizes the parts of an agent runtime that should be shared rather than
 
 ## Install
 
-Python 3.10+ is required. The current release is **0.24.0**, which adds the
+Python 3.10+ is required. The current release is **0.25.0**, which adds the
 multi-tenant service contract family as opt-in flat submodules
 (`jarvis_core.domain`, `interfaces`, `registries`, `policy_scope`,
 `exceptions`; lazily exported top-level, e.g. `WorkflowTaskStatus`,
@@ -74,7 +74,7 @@ and SearXNG result parsing — while keeping every 0.21.0 API intact. Sibling se
 one implementation instead of duplicating them.
 
 ```bash
-python -m pip install "jarvis-agent-core==0.24.0"
+python -m pip install "jarvis-agent-core==0.25.0"
 ```
 
 For development:

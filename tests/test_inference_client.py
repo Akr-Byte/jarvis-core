@@ -91,6 +91,38 @@ def test_list_models_uses_shared_endpoint_and_auth():
     }
 
 
+def test_model_roles_and_routing_resolve():
+    calls = []
+
+    def opener(request, timeout):
+        calls.append(
+            (
+                request.get_method(),
+                request.full_url,
+                json.loads(request.data.decode()) if request.data else None,
+            )
+        )
+        if request.full_url.endswith("/model-roles"):
+            return FakeResponse(
+                b'{"roles":{"smaller":"local-chat","coding":"local-chat","remote":null},"workloads":{},"policies":["local_only"]}'
+            )
+        return FakeResponse(
+            b'{"decision":{"selected_model":"local-chat","policy":"local_only","local":true}}'
+        )
+
+    client = InferenceClient(
+        InferenceConfig("http://inference:8080/v1", "secret", 9), opener=opener
+    )
+    roles = client.model_roles()
+    decision = client.resolve_routing(workload="scheduled_automation")
+    assert roles["roles"]["smaller"] == "local-chat"
+    assert decision["decision"]["policy"] == "local_only"
+    assert calls[0][0] == "GET"
+    assert calls[0][1].endswith("/v1/model-roles")
+    assert calls[1][0] == "POST"
+    assert calls[1][2]["workload"] == "scheduled_automation"
+
+
 def test_complete_serializes_openai_compatible_payload():
     captured = {}
 
